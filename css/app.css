@@ -107,6 +107,10 @@ legend{padding:0;margin-bottom:8px;font-weight:700}
 #kaart .hoek{position:absolute;right:10px;top:10px;display:flex;gap:4px}
 #kaart .hoek button{width:32px;height:32px;border:1px solid var(--rand);border-radius:var(--r);background:var(--paneel);font:700 16px var(--mono)}
 #kaart .hoek button:hover{background:var(--verhoogd)}
+#stuk{position:fixed;z-index:99999;inset:0 0 auto;padding:12px 16px;background:var(--conflict);color:#2a0606}#stuk button{margin-left:10px;padding:4px 12px;border:1px solid #2a0606;border-radius:var(--r);background:none;font-weight:700}
+/* Los browservenster met één scherm */
+body.los{display:flex;height:100vh;background:var(--paneel)}body.los>div{flex:1;min-width:0;min-height:0}
+.venster header .uit{font-size:14px}
 /* Strippenbord: lila scherm met kolommen, naar de elektronische strippen in de toren */
 #strippen{background:#433d4d;padding:6px}
 .bord{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:6px;align-items:stretch;min-height:100%}

@@ -14,11 +14,11 @@ import { tekenBalk } from './balk.js';
 import { Radio } from './radio.js';
 import { Spraak } from './spraak.js';
 
-const $ = s => document.querySelector(s);
+const $ = s => document.querySelector(s) ?? vensters?.zoek(s); // een scherm kan in een los browservenster staan
 const bewaar = { lees: (k, anders) => { try { return JSON.parse(localStorage.getItem('atc-' + k)) ?? anders; } catch { return anders; } }, zet: (k, w) => { try { localStorage.setItem('atc-' + k, JSON.stringify(w)); } catch { /* geen opslag */ } } };
-const haal = async f => (await fetch(f)).json();
+const VERSIE = document.documentElement.dataset.versie ?? '', haal = async f => (await fetch(`${f}?v=${VERSIE}`)).json();
 
-let veld, maatschappijen, sim, vensters, radar, lucht, radio, spraak, gekozen = null, pauze = false, snel = 1, vorige = 0, rest = 0, meldingTot = 0;
+let veld, maatschappijen, sim, vensters, radar, lucht, radio, spraak, gekozen = null, pauze = false, snel = 1, vorige = 0, rest = 0, meldingTot = 0, toetsenIn = () => {};
 
 /* ── bewaarde diensten: nu in de browser, later bij het account ── */
 const saves = { lees: () => bewaar.lees('saves', []), zet(s) { bewaar.zet('saves', [s, ...this.lees().filter(q => q.id !== s.id)].slice(0, 8)); }, wis(id) { bewaar.zet('saves', this.lees().filter(q => q.id !== id)); } };
@@ -46,7 +46,7 @@ async function opstart() {
   spraak = new Spraak(s => { $('#spraakstand').textContent = s; }, live); spraak.mic = bewaar.lees('mic', '');
   taalOp(bewaar.lees('taal', 'en')); drukteVan($('#niveaus input:checked').value);
   const voorbeeld = new Grondradar($('#voorbeeld'), veld, { vast: true });
-  const tekenVoorbeeld = () => { voorbeeld.heelVeld(false); voorbeeld.teken(); };
+  const tekenVoorbeeld = () => voorbeeld.teken();
   new ResizeObserver(tekenVoorbeeld).observe($('#voorbeeld')); Promise.all(['700 12px "B612 Mono"', '12px "B612 Mono"'].map(f => document.fonts?.load(f))).then(tekenVoorbeeld); tekenVoorbeeld();
 
   const naar = nieuw => { $('#menu').hidden = nieuw; $('#startform').hidden = !nieuw; $('#paneel').scrollTop = 0; };
@@ -119,18 +119,22 @@ function speel(eersteRegel) {
     { id: 'lijst', el: $('#lijst'), titel: t('lijst'), kort: 'List', std: [.741, .625, .253, .365], open: regel.metar },
     { id: 'weer', el: $('#weer'), titel: t('weerAtis'), kort: 'Weather', std: [.7, .01, .27, .25], open: false },
     { id: 'banen', el: $('#banenpaneel'), titel: t('banenpaneel'), kort: 'Runways', std: [.76, .27, .23, .34], open: false }
-  ], bewaar.lees(soort, null), s => { bewaar.zet(soort, s); vensterKnoppen(); });
+  ], bewaar.lees(soort, null), s => { bewaar.zet(soort, s); vensterKnoppen(); }, w => {
+    if (w) toetsenIn(w); else { $('#melding').textContent = t('popup'); $('#melding').hidden = false; meldingTot = performance.now() + 9000; }
+  });
+  $('#alleslos').onclick = () => vensters.aantalLos ? vensters.terug() : vensters.allesLos();
   vensterKnoppen(); $('#vensterknoppen').onclick = e => { const k = e.target.closest('[data-v]'); if (k) vensters.toon(k.dataset.v); }; $('#indeling').hidden = false; $('#indeling').onclick = () => { vensters.herstel(); radar.heelVeld(); $('#toetsen').close(); };
   radar = new Grondradar($('#radar'), veld, { soort: 'grond' }); lucht = new Grondradar($('#lucht'), veld, { soort: 'lucht' }); for (const q of [radar, lucht]) Object.assign(q, { landing: combinatie.landing, start: combinatie.start, onKies: v => kies(v?.id ?? null) });
   radar.heelVeld(); lucht.metLucht(); $('#lijst').onclick = e => { const r = e.target.closest('[data-id]'); if (r) kies(r.dataset.id); };
-  spraak.warm(); spraak.bereid().then(goed => { if (!goed) toonFout(); }); bedien(); vorige = performance.now(); requestAnimationFrame(beeld); radio.systeem(eersteRegel, sim.klok);
+  spraak.warm(); spraak.bereid().then(goed => { if (!goed) toonFout(); }); bedien(); vorige = performance.now(); draai(); radio.systeem(eersteRegel, sim.klok);
   setInterval(() => { if (!pauze) slaOp(); }, 10000); addEventListener('pagehide', slaOp);
 }
 
-const vensterKnoppen = () => { $('#vensterknoppen').innerHTML = [...vensters?.l.values() ?? []].map(v => `<button type="button" data-v="${v.id}" aria-pressed="${v.open}">${v.kort}</button>`).join(''); };
+const vensterKnoppen = () => { if (vensters) $('#alleslos').textContent = t(vensters.aantalLos ? 'allesterug' : 'alleslos'); $('#vensterknoppen').innerHTML = [...vensters?.l.values() ?? []].map(v => `<button type="button" data-v="${v.id}" aria-pressed="${v.open}">${v.kort}</button>`).join(''); };
 
 /* ── elke beeldverversing ── */
 function beeld(nu) {
+  if (nu <= vorige) return;
   const dt = Math.min(.25, (nu - vorige) / 1000); vorige = nu;
   if (!pauze) { rest += dt * snel; let n = 0; while (rest >= .25 && n++ < 40) { sim.stap(.25); rest -= .25; } }
   const bezet = new Set(sim.vluchten.filter(v => v.opBaan != null).map(v => v.opBaan));
@@ -142,7 +146,11 @@ function beeld(nu) {
     if (meldingTot && nu > meldingTot) { $('#melding').hidden = true; meldingTot = 0; }
     if (gekozen && !sim.vlucht(gekozen)) gekozen = null;
   }
-  requestAnimationFrame(beeld);
+}
+/** Loopt mee met het scherm. Staat het hoofdvenster achter een ander venster, dan stopt de browser dat; een klok in een werker houdt het spel en de losse vensters dan gaande. */
+function draai() {
+  const elk = nu => { beeld(nu); requestAnimationFrame(elk); }; requestAnimationFrame(elk);
+  try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 100)'], { type: 'text/javascript' }))); w.onmessage = () => { const nu = performance.now(); if (nu - vorige > 180) beeld(nu); }; } catch { /* dan alleen als het venster zichtbaar is */ }
 }
 
 function kies(id) { gekozen = id; }
@@ -191,17 +199,20 @@ function bedien() {
 
   /* Spreektoets: Ctrl links of rechts, ook vanuit het typveld. Ctrl met een andere toets is geen praten. */
   const isPtt = e => e.code === 'ControlLeft' || e.code === 'ControlRight';
-  addEventListener('keydown', e => {
+  toetsenIn = w => {
+  w.addEventListener('keydown', e => {
     if (isPtt(e)) { if (!e.repeat && !e.altKey && !document.querySelector('dialog[open]')) aan(); return; }
     if (praat) { afbreken(); return; }
     if (e.target.closest('input, select, dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Enter' && sim.regel.typen && !e.target.closest('button')) { e.preventDefault(); $('#invoer').focus(); }
+    if (e.key === 'Enter' && sim.regel.typen && !e.target.closest('button')) { e.preventDefault(); window.focus(); $('#invoer').focus(); }
     else if (e.key === 'Escape') kies(null);
     else if (e.key.toLowerCase() === 'p') wissel();
     else if (/^[1-4]$/.test(e.key)) $('#knoppen').querySelectorAll('[data-o]')[e.key - 1]?.click();
-    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = [...document.querySelectorAll('#strippen .strip:not(.stil)')].map(s => s.dataset.id); if (l.length) { const i = l.indexOf(gekozen); kies(l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1) + (i < 0 && e.key === 'ArrowUp' ? 1 : 0)) % l.length]); } }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = [...$('#strippen').querySelectorAll('.strip:not(.stil)')].map(s => s.dataset.id); if (l.length) { const i = l.indexOf(gekozen); kies(l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1) + (i < 0 && e.key === 'ArrowUp' ? 1 : 0)) % l.length]); } }
   }, true);
-  addEventListener('keyup', e => { if (isPtt(e)) uit(); }, true); addEventListener('blur', () => { if (praat) afbreken(); });
+  w.addEventListener('keyup', e => { if (isPtt(e)) uit(); }, true); w.addEventListener('blur', () => { if (praat) afbreken(); });
+  };
+  toetsenIn(window);
 
   const wissel = () => { pauze = !pauze; $('#pauze').setAttribute('aria-pressed', pauze); $('#pauze').textContent = t(pauze ? 'verder' : 'pauze'); if (pauze) radio.stil(); };
   $('#pauze').onclick = wissel;
@@ -245,4 +256,10 @@ function instellingen() {
   for (const k of document.querySelectorAll('[data-sluit]')) k.onclick = () => k.closest('dialog').close();
 }
 
-opstart().catch(f => { document.body.insertAdjacentHTML('afterbegin', `<p style="padding:16px;background:#ff6b6b;color:#2a0606">${tm('startfout', { f: f.message ?? f })}</p>`); });
+/** Gaat er iets mis, dan staat er wat er is, met een knop om vers te laden. */
+function stuk(f) {
+  if ($('#stuk')) return; console.error(f);
+  document.body.insertAdjacentHTML('afterbegin', `<p id="stuk">${veilig(tm('startfout', { f: f?.message ?? f }))} <button type="button">${tm('verversen')}</button></p>`); $('#stuk button').onclick = () => location.reload();
+}
+addEventListener('error', e => { if (e.error) stuk(e.error); }); addEventListener('unhandledrejection', e => stuk(e.reason));
+opstart().catch(stuk);

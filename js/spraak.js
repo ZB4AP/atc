@@ -100,7 +100,7 @@ export class Spraak {
   /* ── eigen model ── */
   #werker() {
     if (this.w) return this.w;
-    this.w = new Worker(WERKER, { type: 'module' }); this.wacht = new Map();
+    this.w = new Worker(`${WERKER}?v=${document.documentElement.dataset.versie ?? ''}`, { type: 'module' }); this.wacht = new Map();
     this.w.onmessage = e => { const d = e.data; if (d.soort === 'laden') this.onStand(t('s_laden', { n: d.deel })); else if (d.soort === 'klaar') this.onStand(t('s_klaar')); else { const k = this.wacht.get(d.nr); this.wacht.delete(d.nr); if (d.soort === 'tekst') k?.[0](d.tekst); else k?.[1](new Error(d.tekst)); } };
     this.w.onerror = e => { for (const [, k] of this.wacht) k[1](new Error(e.message || 'worker')); this.wacht.clear(); };
     return this.w;

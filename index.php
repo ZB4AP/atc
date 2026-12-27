@@ -1,12 +1,27 @@
+<?php
+/**
+ * De pagina van het spel. Elk script krijgt zijn versie in het adres (importmap), zodat een browser na een update nooit oude en nieuwe bestanden mengt.
+ */
+header('Cache-Control: no-cache');
+header('X-Content-Type-Options: nosniff');
+$js = glob(__DIR__ . '/js/*.js') ?: [];
+$map = [];
+foreach ($js as $f) {
+    $n = 'js/' . basename($f);
+    $map["./$n"] = "./$n?v=" . substr(md5_file($f), 0, 10);
+}
+$versie = substr(md5(implode('', $map) . implode('', array_map('md5_file', glob(__DIR__ . '/{data/*.json,css/*.css,js/lib/*}', GLOB_BRACE) ?: []))), 0, 10);
+?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-versie="<?= $versie ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ATC Simulator</title>
 <meta name="description" content="Air traffic control simulator: run the tower at Amsterdam Schiphol with your voice, the buttons or the keyboard.">
 <meta name="theme-color" content="#18212b">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=<?= $versie ?>">
+<script type="importmap"><?= json_encode(['imports' => $map], JSON_UNESCAPED_SLASHES) ?></script>
 </head>
 <body>
 
@@ -85,7 +100,7 @@
     <output id="klok" data-t-title="klokT"></output>
     <div class="banen" id="banen" data-t-title="banenT"></div>
     <output id="windkort" data-t-title="windT"></output>
-    <div class="schermen"><span id="vensterknoppen"></span></div>
+    <div class="schermen"><span id="vensterknoppen"></span><button type="button" id="alleslos" data-t="alleslos" data-t-title="alleslosT"></button></div>
     <div class="rechts">
       <output id="score" data-t-title="scoreT">0</output>
       <button type="button" id="snelheid" data-t-title="snelT">1×</button>
@@ -154,6 +169,6 @@
   <div class="knoppen"><button type="button" data-sluit data-t="verderSpelen"></button><button type="button" id="opslaan" data-t="opslaan"></button><button type="button" class="hoofd" id="afronden" data-t="afronden"></button></div>
 </dialog>
 
-<script type="module" src="js/main.js"></script>
+<script type="module" src="<?= $map['./js/main.js'] ?>"></script>
 </body>
 </html>

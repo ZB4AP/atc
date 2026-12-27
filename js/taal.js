@@ -24,6 +24,7 @@ const T = {
   landingsbanen: ['Landing runways', 'Landingsbanen'], startbanen: ['Departure runways', 'Startbanen'],
   strippen: ['Flight strips', 'Strippen'], grondradar: ['Ground radar', 'Grondradar'], radio: ['Radio', 'Radio'],
   inzoomen: ['Zoom in', 'Inzoomen'], uitzoomen: ['Zoom out', 'Uitzoomen'], helVeld: ['Whole airport', 'Heel het veld'], metLucht: ['Airport and approach', 'Veld met nadering'],
+  alleslos: ['Separate windows', 'Losse vensters'], alleslosT: ['Open every screen as its own browser window, for example on a second monitor', 'Elk scherm in een eigen browservenster'], allesterug: ['Bring windows back', 'Vensters terug'], popup: ['Your browser blocks the windows. Allow pop-ups for this site in the address bar and try again.', 'Uw browser houdt de vensters tegen. Sta pop-ups voor deze site toe in de adresbalk en probeer het opnieuw.'],
   lijst: ['Traffic list', 'Verkeerslijst'], banenpaneel: ['Runways', 'Banen'], l_arr: ['ARR {b}', 'ARR {b}'], l_dep: ['DEP {b}', 'DEP {b}'],
   nadering: ['Approach radar', 'Naderingsradar'], indeling: ['Reset layout', 'Indeling herstellen'], indelingT: ['Put all windows back in their original place', 'Zet alle vensters terug op hun plek'], tijdstip: ['Time of day', 'Tijdstip'], d_dag: ['Day', 'Dag'], d_nu: ['Live', 'Actueel'], d_nacht: ['Night', 'Nacht'],
   radioLeeg: ['Nobody on your frequency yet. Aircraft call in by themselves.', 'Nog niemand op de frequentie. Vliegtuigen melden zich vanzelf.'],
@@ -70,7 +71,7 @@ const T = {
   mic_praat: ['Say something. The bar should move. Listening to: {n}', 'Zeg iets. De balk moet bewegen. Luistert naar: {n}'], mic_goed: ['The microphone works: {n}', 'De microfoon werkt: {n}'], mic_stil: ['No sound from "{n}". Choose another microphone, or check whether it is muted.', 'Geen geluid van "{n}". Kies een andere microfoon, of kijk of hij gedempt is.'],
   s_fout: ['Speech recognition failed: {f}', 'Herkennen is niet gelukt: {f}'],
   afgelopen: ['Shift finished', 'Dienst afgelopen'], duur: ['Length of the shift', 'Duur van de dienst'], min: ['{n} min', '{n} min'], score: ['Score', 'Score'], verderSpelen: ['Keep playing', 'Verder spelen'], nieuw: ['New shift', 'Nieuwe dienst'],
-  startfout: ['The game could not start: {f}. Refresh the page.', 'Het spel kon niet starten: {f}. Ververs de pagina.']
+  startfout: ['Something went wrong: {f}.', 'Er ging iets mis: {f}.'], verversen: ['Refresh', 'Verversen']
 };
 export const SLEUTELS = Object.keys(T);
 

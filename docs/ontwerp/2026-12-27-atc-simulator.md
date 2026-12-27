@@ -138,3 +138,4 @@ Elke stap is speelbaar en staat op de site:
 - **Spreektoets:** Ctrl links of rechts.
 - **Accounts:** in MySQL of MariaDB, met goedkeuring door de beheerder.
 - **Geen 3D-beeld:** het uitzicht uit de toren en de camera's vervallen. De grondradar is het basisscherm; naderingsradar, strippen, radio, lijst, weer en banen liggen er als vensters overheen.
+- **Losse vensters:** elk scherm kan een eigen browservenster worden, ook op een tweede beeldscherm. Alle toetsen, ook de spreektoets, werken in elk venster. Sluiten zet het scherm terug in het hoofdvenster.

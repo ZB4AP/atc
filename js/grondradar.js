@@ -14,25 +14,31 @@ export class Grondradar {
     Object.assign(this, { canvas, veld, vast, soort, K: KLEUREN[soort], c: canvas.getContext('2d'), cx: 0, cy: 0, s: .05, gekozen: null, onKies: () => {}, landing: [], start: [] });
     const p = [...veld.punten, ...veld.banen.flatMap(b => [b.pa, b.pb])], xs = p.map(q => q[0]), ys = p.map(q => q[1]);
     this.kader = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    new ResizeObserver(() => this.#maat()).observe(canvas); this.#maat(); this.heelVeld();
+    this.heelVeld(); this.#maat();
     if (!vast) this.#bedien();
   }
 
-  #maat() { const r = this.canvas.getBoundingClientRect(), d = devicePixelRatio || 1; this.b = r.width; this.h = r.height; this.canvas.width = Math.max(1, r.width * d); this.canvas.height = Math.max(1, r.height * d); this.c.setTransform(d, 0, 0, d, 0, 0); if (!this.gezet) this.heelVeld(false); }
+  /** Volgt de maat van het canvas, ook als het in een ander browservenster staat. Heeft de speler niet zelf gezoomd, dan past het beeld zich aan. */
+  #maat() {
+    const b = this.canvas.clientWidth, h = this.canvas.clientHeight, d = this.canvas.ownerDocument.defaultView?.devicePixelRatio || 1; if (b === this.b && h === this.h && d === this.d) return;
+    Object.assign(this, { b, h, d }); this.canvas.width = Math.max(1, b * d); this.canvas.height = Math.max(1, h * d); this.c.setTransform(d, 0, 0, d, 0, 0); if (this.stand === 'heel') this.heelVeld(); else if (this.stand === 'lucht') this.metLucht();
+  }
   #pas(x0, y0, x1, y1, rand = 40) { if (!this.b) return; this.cx = (x0 + x1) / 2; this.cy = (y0 + y1) / 2; this.s = Math.min((this.b - rand * 2) / (x1 - x0), (this.h - rand * 2) / (y1 - y0)); }
-  heelVeld(zelf = true) {
+  heelVeld() {
+    this.stand = 'heel';
     const [x0, y0, x1, y1] = this.kader; this.#pas(x0, y0, x1, y1);
     // De grondradar is het hele scherm; het veld komt in het deel dat de vensters vrijlaten
-    if (this.soort === 'grond' && this.b > 820) { const l = this.b * .285, o = this.h * .385, b = this.b - l, h = this.h - o; this.s = Math.min((b - 110) / (x1 - x0), (h - 92) / (y1 - y0)); this.cx = (x0 + x1) / 2 - l / 2 / this.s; this.cy = (y0 + y1) / 2 - o / 2 / this.s; } this.gezet = zelf && !!this.b; }
+    if (this.soort === 'grond' && this.b > 820) { const l = this.b * .285, o = this.h * .385, b = this.b - l, h = this.h - o; this.s = Math.min((b - 110) / (x1 - x0), (h - 92) / (y1 - y0)); this.cx = (x0 + x1) / 2 - l / 2 / this.s; this.cy = (y0 + y1) / 2 - o / 2 / this.s; } }
   /** Veld met de eindnadering van de landingsbanen in beeld. */
   metLucht() {
+    this.stand = 'lucht';
     let [x0, y0, x1, y1] = this.kader;
     for (const b of this.landing) { const k = this.veld.kop(b), x = k.drempel[0] - k.dx * 11 * NM, y = k.drempel[1] - k.dy * 11 * NM; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    this.#pas(x0, y0, x1, y1, this.soort === 'lucht' ? 14 : 60); this.gezet = true;
+    this.#pas(x0, y0, x1, y1, this.soort === 'lucht' ? 14 : 60);
   }
   zoom(f, px = this.b / 2, py = this.h / 2) {
     const [wx, wy] = this.wereld(px, py); this.s = Math.max(.004, Math.min(4, this.s * f));
-    this.cx = wx - (px - this.b / 2) / this.s; this.cy = wy + (py - this.h / 2) / this.s; this.gezet = true;
+    this.cx = wx - (px - this.b / 2) / this.s; this.cy = wy + (py - this.h / 2) / this.s; this.stand = null;
   }
   scherm(x, y) { return [this.b / 2 + (x - this.cx) * this.s, this.h / 2 - (y - this.cy) * this.s]; }
   wereld(px, py) { return [this.cx + (px - this.b / 2) / this.s, this.cy - (py - this.h / 2) / this.s]; }
@@ -40,7 +46,7 @@ export class Grondradar {
   #bedien() {
     const el = this.canvas; let sleep = null, bewogen = 0;
     el.addEventListener('pointerdown', e => { sleep = [e.clientX, e.clientY]; bewogen = 0; el.setPointerCapture(e.pointerId); });
-    el.addEventListener('pointermove', e => { if (!sleep) return; const dx = e.clientX - sleep[0], dy = e.clientY - sleep[1]; bewogen += Math.abs(dx) + Math.abs(dy); this.cx -= dx / this.s; this.cy += dy / this.s; sleep = [e.clientX, e.clientY]; this.gezet = true; el.style.cursor = 'grabbing'; });
+    el.addEventListener('pointermove', e => { if (!sleep) return; const dx = e.clientX - sleep[0], dy = e.clientY - sleep[1]; bewogen += Math.abs(dx) + Math.abs(dy); this.cx -= dx / this.s; this.cy += dy / this.s; sleep = [e.clientX, e.clientY]; if (bewogen > 6) this.stand = null; el.style.cursor = 'grabbing'; });
     el.addEventListener('pointerup', e => {
       el.style.cursor = ''; if (!sleep) return; sleep = null; if (bewogen > 6) return;
       const r = el.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let best = null, min = 22;
@@ -51,6 +57,7 @@ export class Grondradar {
   }
 
   teken(vluchten = [], bezet = new Set()) {
+    this.#maat(); if (!this.b || !this.h) return;
     const { c, veld, s, K } = this; this.vluchten = vluchten;
     c.fillStyle = K.grond; c.fillRect(0, 0, this.b, this.h);
     c.lineCap = 'round'; c.lineJoin = 'round';
