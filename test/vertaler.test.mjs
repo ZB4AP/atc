@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { vertaal, vindVlucht, woorden } from '../js/vertaler.js';
+import { spel, baanVoluit, roepVoluit, windVoluit, freqVoluit } from '../js/tekst.js';
+
+const V = [
+  { id: 'KLM1234', maat: 'KLM', nr: '1234', roep: 'KLM' }, { id: 'KLM605', maat: 'KLM', nr: '605', roep: 'KLM' },
+  { id: 'TRA5432', maat: 'TRA', nr: '5432', roep: 'Transavia' }, { id: 'BAW43K', maat: 'BAW', nr: '43K', roep: 'Speedbird' },
+  { id: 'EZY7812', maat: 'EZY', nr: '7812', roep: 'Easy' }, { id: 'DAL47', maat: 'DAL', nr: '47', roep: 'Delta' }
+];
+const B = ['04', '22', '06', '24', '09', '27', '18C', '36C', '18L', '36R', '18R', '36L'];
+const s = z => { const r = vertaal(z, V, B); return r.fout ? 'FOUT ' + r.fout : r.vlucht.id + ' ' + r.opdrachten.map(o => o.soort + (o.baan ? ':' + o.baan : '') + (o.naar ? ':' + o.naar : '')).join(' '); };
+
+test('getypt en kort', () => {
+  assert.equal(s('KLM1234 cto'), 'KLM1234 start');
+  assert.equal(s('klm1234 luaw'), 'KLM1234 oplijnen');
+  assert.equal(s('TRA5 ctl'), 'TRA5432 landen');
+  assert.equal(s('KLM605 ga'), 'KLM605 doorstart');
+});
+
+test('volledige zinnen', () => {
+  assert.equal(s('KLM one two three four, wind two three zero degrees eight knots, runway two four, cleared for take-off'), 'KLM1234 start:24');
+  assert.equal(s('Transavia five four three two runway one eight right cleared to land'), 'TRA5432 landen:18R');
+  assert.equal(s('Speedbird four three kilo, line up and wait runway three six left'), 'BAW43K oplijnen:36L');
+  assert.equal(s('Easy seven eight one two cross runway one eight center'), 'EZY7812 kruisen:18C');
+  assert.equal(s('KLM six zero five go around'), 'KLM605 doorstart');
+  assert.equal(s('KLM six zero five continue approach'), 'KLM605 door');
+  assert.equal(s('KLM 1234 hold position'), 'KLM1234 wacht');
+  assert.equal(s('KLM 1234 contact departure one two one decimal two zero five'), 'KLM1234 over:departure');
+  assert.equal(s('KLM one two three four cancel take-off clearance'), 'KLM1234 stop');
+});
+
+test('zoals een spraakherkenner het opschrijft', () => {
+  assert.equal(s('K L M won too tree for cleared for takeoff runway to four'), 'KLM1234 start:24');
+  assert.equal(s('kilo lima mike six oh five cleared to land runway 18 right'), 'KLM605 landen:18R');
+  assert.equal(s('trans avia 5432 clear to land runway one eight right'), 'TRA5432 landen:18R');
+  assert.equal(s('speed bird 43 kilo line up and wait'), 'BAW43K oplijnen');
+  assert.equal(s('Easy 7812, lineup and wait runway 24.'), 'EZY7812 oplijnen:24');
+  assert.equal(s('delta four seven cleared for take off'), 'DAL47 start');
+  assert.equal(s('KLM twelve thirty four cleared for takeoff'), 'KLM1234 start');
+  assert.equal(s('uh KLM 1234 line up and wait'), 'KLM1234 oplijnen');
+});
+
+test('"to" en "for" blijven woorden als er geen cijfer naast staat', () => {
+  assert.equal(s('KLM 605 cleared to land'), 'KLM605 landen');
+  assert.equal(s('KLM 1234 cleared for takeoff'), 'KLM1234 start');
+});
+
+test('meer opdrachten in één zin, in de volgorde waarin ze gezegd zijn', () => {
+  assert.equal(s('KLM 1234 line up and wait runway 24, cleared for takeoff'), 'KLM1234 oplijnen:24 start:24');
+});
+
+test('niet verstaan voert niets uit', () => {
+  assert.equal(s('good morning everybody'), 'FOUT roepnaam');
+  assert.equal(s('Lufthansa four five six cleared to land'), 'FOUT roepnaam');
+  assert.equal(s('KLM 1234 what a lovely day'), 'FOUT opdracht');
+  assert.equal(s(''), 'FOUT roepnaam');
+  assert.equal(s('KLM cleared to land'), 'FOUT roepnaam', 'twee KLM-vluchten: zonder nummer onduidelijk');
+});
+
+test('alleen het nummer verstaan is genoeg als het bij één vlucht hoort', () => {
+  assert.equal(s('something 5432 cleared to land'), 'TRA5432 landen');
+});
+
+test('een cijfer ernaast is alleen goed bij een lang nummer', () => {
+  assert.equal(vindVlucht(woorden('KLM 1235 cleared'), V)?.vlucht.id, 'KLM1234');
+  assert.equal(vindVlucht(woorden('delta 48 cleared'), V), null);
+});
+
+test('teksten voor de radio', () => {
+  assert.equal(spel('43K'), 'four three kilo');
+  assert.equal(baanVoluit('18R'), 'one eight right');
+  assert.equal(roepVoluit(V[3]), 'Speedbird four three kilo');
+  assert.equal(windVoluit({ richting: 233, kt: 8 }), 'wind two three zero degrees eight knots');
+  assert.equal(windVoluit({ richting: 0, kt: 2 }), 'wind calm');
+  assert.equal(freqVoluit('121.205'), 'one two one decimal two zero five');
+  assert.equal(freqVoluit('118.300', 'us'), 'one one eight point three');
+});

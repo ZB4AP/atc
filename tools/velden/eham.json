@@ -12,6 +12,9 @@
       {"landing": ["27", "18R"], "start": ["24", "18L"]},
       {"landing": ["24", "18R"], "start": ["18L", "24"]},
       {"landing": ["09", "06"], "start": ["09", "36L"]},
+      {"landing": ["27"], "start": ["24"]},
+      {"landing": ["18R"], "start": ["18L"]},
+      {"landing": ["36R"], "start": ["36L"]},
       {"landing": ["22"], "start": ["24"]},
       {"landing": ["04"], "start": ["09"]}
     ]
