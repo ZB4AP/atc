@@ -7,6 +7,7 @@ import { vertaal } from './vertaler.js';
 import { atcZin, roep } from './tekst.js';
 import { t, tm, zetTaal, welkeTaal, vulPagina } from './taal.js';
 import { NIVEAU } from './niveaus.js';
+import { tekenVlucht } from './vluchtpaneel.js';
 import { tekenLijst, tekenBanen } from './schermen.js';
 import { Vensters } from './vensters.js';
 import { Grondradar } from './grondradar.js';
@@ -199,6 +200,7 @@ function speel(eersteRegel) {
     { id: 'lijst', el: $('#lijst'), titel: t('lijst'), std: [.008, .06, .255, .5], open: true },
     { id: 'nadering', el: $('#inzet'), titel: t('nadering'), std: [.008, .57, .255, .42], open: sim.positie !== 'app' },
     { id: 'radio', el: $('#radio'), titel: t('radio'), std: [.742, .06, .25, .3], open: true },
+    { id: 'vlucht', el: $('#vlucht'), titel: t('vluchtpaneel'), std: [.742, .595, .25, .345], open: true },
     { id: 'strips', el: $('#strippen'), titel: t('strippen'), std: [.27, .66, .46, .33], open: false },
     { id: 'weer', el: $('#weer'), titel: t('weerAtis'), std: [.742, .38, .25, .24], open: false },
     { id: 'banen', el: $('#banenpaneel'), titel: t('banenpaneel'), std: [.77, .64, .22, .34], open: false }
@@ -211,6 +213,7 @@ function speel(eersteRegel) {
   radar = new Grondradar($('#radar'), veld, { soort: 'grond' }); lucht = new Grondradar($('#lucht'), veld, { soort: 'lucht' }); for (const q of [radar, lucht]) Object.assign(q, { landing: combinatie.landing, start: combinatie.start, mijn: v => sim.mijn(v), onKies: v => kies(v?.id ?? null), onMenu: (v, x, y, doc) => vluchtMenu(doc, x, y, v, sim, (k, b) => geef(v, k, b)) });
   if (sim.positie === 'app') { $('#tabs [data-tab=nadering]').hidden = true; radar.ver = true; radar.onKoers = (v, g) => { wens = {}; voer(v, [{ soort: 'koers', graden: g }]); }; }
   radar.heelVeld(); lucht.metLucht(); $('#lijst').onclick = e => { const r = e.target.closest('[data-id]'); if (r) kies(r.dataset.id); };
+  if (!bestemmingen) haal('data/bestemmingen.json').then(d => { bestemmingen = d; }).catch(() => {});
   spraak.warm(); spraak.bereid().then(goed => { if (!goed) toonFout(); }); bedien(); vorige = performance.now(); draai(); radio.systeem(eersteRegel, sim.klok);
   setInterval(() => { if (!pauze) slaOp(); }, 10000); addEventListener('pagehide', () => slaOp());
   if (samen) {
@@ -233,7 +236,7 @@ function beeld(nu) {
   for (const q of vensters.isOpen('nadering') ? [radar, lucht] : [radar]) { q.gekozen = gekozen; q.teken(sim.vluchten, bezet); }
   if (nu - (beeld.traag ?? 0) > 250) {
     beeld.traag = nu;
-    if (vensters.isOpen('strips')) tekenStrippen($('#strippen'), sim, gekozen); if (vensters.isOpen('lijst')) tekenLijst($('#lijst'), sim, gekozen); if (vensters.isOpen('banen')) tekenBanen($('#banenbeeld'), veld, sim, bezet); tekenBalk($('#gekozen'), $('#knoppen'), $('#tip'), sim.vlucht(gekozen), sim, wens);
+    if (vensters.isOpen('strips')) tekenStrippen($('#strippen'), sim, gekozen); if (vensters.isOpen('vlucht')) tekenVlucht($('#vlucht'), sim.vlucht(gekozen), sim, bestemmingen); if (vensters.isOpen('lijst')) tekenLijst($('#lijst'), sim, gekozen); if (vensters.isOpen('banen')) tekenBanen($('#banenbeeld'), veld, sim, bezet); tekenBalk($('#gekozen'), $('#knoppen'), $('#tip'), sim.vlucht(gekozen), sim, wens);
     $('#klok').textContent = sim.klok.toISOString().slice(11, 19); $('#score').textContent = sim.score;
     if (oefening && !oefening.af) { const { v } = oefening.st; if (oefening.klaar(sim, v, oefening.st)) { oefening.af = 'goed'; tekenOefening('goed'); } else if (oefening.mis?.(sim, v) || !sim.vluchten.includes(v)) { oefening.af = 'mis'; tekenOefening('mis'); } }
     if (meldingTot && nu > meldingTot) { $('#melding').hidden = true; meldingTot = 0; }
@@ -247,6 +250,7 @@ function draai() {
 }
 
 let wens = {}; // koers, hoogte en snelheid die de speler op de radar aan het instellen is
+let bestemmingen = null; // per vliegveld en maatschappij, voor het vluchtpaneel
 function kies(id) { if (id !== wens.id) wens = {}; gekozen = id; aanvul(); }
 /** Een opdracht met een knop, cijfertoets of het menu bij het vliegtuig. */
 function geef(v, k, baan) { if (k && sim.vlucht(v?.id)) voer(v, [k === 'over' ? { soort: 'over', naar: sim.naar(v) } : { soort: k, ...(baan ? { baan } : {}) }], true); }

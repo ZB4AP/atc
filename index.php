@@ -140,7 +140,7 @@ require __DIR__ . '/inc/versie.php';
       </div>
     </header>
     <div id="schermkeuze" hidden></div>
-    <nav id="tabs"><button type="button" data-tab="lijst" aria-pressed="true" data-t="lijst"></button><button type="button" data-tab="radio" data-t="radio"></button><button type="button" data-tab="nadering" data-t="nadering"></button></nav>
+    <nav id="tabs"><button type="button" data-tab="lijst" aria-pressed="true" data-t="lijst"></button><button type="button" data-tab="radio" data-t="radio"></button><button type="button" data-tab="nadering" data-t="nadering"></button><button type="button" data-tab="vlucht" data-t="vluchtpaneel"></button></nav>
     <div class="hoek"><button type="button" id="zoomin" data-t-title="inzoomen">+</button><button type="button" id="zoomuit" data-t-title="uitzoomen">−</button><button type="button" id="zoomveld" data-t="helVeld"></button></div>
     <div id="oefening" hidden></div>
     <div id="melding" role="alert" hidden></div>
@@ -152,6 +152,7 @@ require __DIR__ . '/inc/versie.php';
   <div id="radio" data-t-label="radio" aria-live="polite" hidden><p class="leeg" data-t="radioLeeg"></p></div>
   <div id="strippen" data-t-label="strippen" hidden></div>
   <div id="banenpaneel" hidden><canvas id="banenbeeld"></canvas></div>
+  <div id="vlucht" hidden></div>
   <div id="weer" hidden><code id="metar"></code><dl id="windbanen"></dl></div>
 
   <footer id="balk">

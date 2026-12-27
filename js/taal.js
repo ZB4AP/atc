@@ -25,7 +25,7 @@ const T = {
   strippen: ['Flight strips', 'Strippen'], grondradar: ['Ground radar', 'Grondradar'], radio: ['Radio', 'Radio'],
   inzoomen: ['Zoom in', 'Inzoomen'], uitzoomen: ['Zoom out', 'Uitzoomen'], helVeld: ['Whole airport', 'Hele veld'], metLucht: ['Airport and approach', 'Veld met nadering'],
   alleslos: ['Separate windows', 'Losse vensters'], alleslosT: ['Open every screen as its own browser window, for example on a second monitor', 'Elk scherm in een eigen browservenster'], allesterug: ['Bring windows back', 'Vensters terug'], popup: ['Your browser blocks the windows. Allow pop-ups for this site in the address bar and try again.', 'Je browser houdt de vensters tegen. Sta pop-ups voor deze site toe in de adresbalk en probeer het opnieuw.'],
-  lijst: ['Traffic', 'Verkeer'], banenpaneel: ['Runways', 'Banen'], l_arr: ['ARR {b}', 'ARR {b}'], l_dep: ['DEP {b}', 'DEP {b}'],
+  lijst: ['Traffic', 'Verkeer'], vluchtpaneel: ['Flight', 'Vlucht'], banenpaneel: ['Runways', 'Banen'], l_arr: ['ARR {b}', 'ARR {b}'], l_dep: ['DEP {b}', 'DEP {b}'],
   nadering: ['Approach', 'Nadering'], indeling: ['Reset layout', 'Indeling herstellen'], indelingT: ['Put all windows back in their original place', 'Zet alle vensters terug op hun plek'], tijdstip: ['Time of day', 'Tijdstip'], d_dag: ['Day', 'Dag'], d_nu: ['Live', 'Actueel'], d_nacht: ['Night', 'Nacht'],
   radioLeeg: ['Nobody on your frequency yet. Aircraft call in by themselves.', 'Nog niemand op de frequentie. Vliegtuigen melden zich vanzelf.'],
   weerAtis: ['Weather and ATIS', 'Weer en ATIS'], verzonnen: [' (no live METAR, this weather is made up)', ' (geen actuele METAR, dit weer is verzonnen)'],
