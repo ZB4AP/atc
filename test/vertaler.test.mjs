@@ -86,3 +86,8 @@ test('ground: pushback, taxi, voorrang en kruisen', () => {
   assert.deepEqual(lees('KLM1234 give way to easy five two'), ['voorrang EZY52']);
   assert.deepEqual(lees('KLM1234 taxi to the gate'), ['binnen']); assert.deepEqual(lees('KLM1234 continue taxi'), ['verder']); assert.deepEqual(lees('KLM1234 contact tower'), ['over tower']);
 });
+
+test('taxi via: alleen namen die het veld kent', () => {
+  const V = [{ id: 'BAW12', maat: 'BAW', nr: '12', roep: 'Speedbird' }], o = vertaal('Speedbird one two taxi to holding point runway two seven left via alfa bravo five cross runway two seven right', V, ['27L', '27R'], ['A', 'B', 'B5']).opdrachten;
+  assert.deepEqual(o, [{ soort: 'taxi', baan: '27L', via: ['A', 'B5'] }, { soort: 'kruisen', baan: '27R' }]);
+});

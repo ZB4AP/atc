@@ -1,0 +1,78 @@
+{
+ "naam": "Münster Osnabrück",
+ "roep": "Munster",
+ "regio": "eu",
+ "vast": {
+  "deel": "EU",
+  "freq": {
+   "twr": "129.805",
+   "gnd": "121.880",
+   "dep": "129.875",
+   "app": "129.875",
+   "atis": "127.180"
+  },
+  "overgang": 6000,
+  "verkeer": [
+   [
+    "DLH",
+    26,
+    [
+     "A319",
+     "A320"
+    ]
+   ],
+   [
+    "CLH",
+    16
+   ],
+   [
+    "EWG",
+    10
+   ],
+   [
+    "SXS",
+    10
+   ],
+   [
+    "TUI",
+    6
+   ],
+   [
+    "RYR",
+    8
+   ],
+   [
+    "PGT",
+    4
+   ],
+   [
+    "UBT",
+    8
+   ],
+   [
+    "NJE",
+    6
+   ]
+  ],
+  "alleenStart": [],
+  "alleenLanding": [],
+  "combinaties": [
+   {
+    "landing": [
+     "25"
+    ],
+    "start": [
+     "25"
+    ]
+   },
+   {
+    "landing": [
+     "07"
+    ],
+    "start": [
+     "07"
+    ]
+   }
+  ]
+ }
+}

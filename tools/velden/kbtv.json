@@ -1,0 +1,93 @@
+{
+ "naam": "Burlington",
+ "roep": "Burlington",
+ "regio": "us",
+ "vast": {
+  "deel": "NA",
+  "freq": {
+   "twr": "118.300",
+   "gnd": "121.900",
+   "dep": "121.100",
+   "app": "121.100",
+   "atis": "123.800"
+  },
+  "overgang": 18000,
+  "verkeer": [
+   [
+    "JIA",
+    22
+   ],
+   [
+    "PDT",
+    6
+   ],
+   [
+    "EDV",
+    16
+   ],
+   [
+    "DAL",
+    8,
+    [
+     "A319",
+     "BCS1"
+    ]
+   ],
+   [
+    "UAL",
+    8,
+    [
+     "A319",
+     "B737"
+    ]
+   ],
+   [
+    "GJS",
+    10
+   ],
+   [
+    "RPA",
+    14
+   ],
+   [
+    "SKW",
+    10
+   ],
+   [
+    "FFT",
+    4
+   ],
+   [
+    "EJA",
+    10
+   ],
+   [
+    "FDX",
+    3,
+    [
+     "B752"
+    ]
+   ]
+  ],
+  "alleenStart": [],
+  "alleenLanding": [],
+  "combinaties": [
+   {
+    "landing": [
+     "33"
+    ],
+    "start": [
+     "33"
+    ]
+   },
+   {
+    "landing": [
+     "15"
+    ],
+    "start": [
+     "15"
+    ]
+   }
+  ]
+ }
+}

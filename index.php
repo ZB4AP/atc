@@ -48,9 +48,21 @@ $versie = substr(md5(implode('', $map) . implode('', array_map('md5_file', glob(
 
     <fieldset>
       <legend data-t="veld"></legend>
-      <div class="keus velden">
+      <p class="maat" data-t="v_groot"></p><div class="keus velden">
         <label><input type="radio" name="veld" value="eham" checked><span><b>Amsterdam Schiphol</b><i>EHAM</i></span></label>
-        <label><input type="radio" name="veld" disabled><span><b>Frankfurt</b><i data-t="volgt"></i></span></label>
+        <label><input type="radio" name="veld" value="eddf"><span><b>Frankfurt</b><i>EDDF</i></span></label>
+        <label><input type="radio" name="veld" value="egll"><span><b>London Heathrow</b><i>EGLL</i></span></label>
+        <label><input type="radio" name="veld" value="kjfk"><span><b>New York Kennedy</b><i>KJFK</i></span></label>
+      </div><p class="maat" data-t="v_middel"></p><div class="keus velden">
+        <label><input type="radio" name="veld" value="ebbr"><span><b>Brussels</b><i>EBBR</i></span></label>
+        <label><input type="radio" name="veld" value="eddl"><span><b>Düsseldorf</b><i>EDDL</i></span></label>
+        <label><input type="radio" name="veld" value="egcc"><span><b>Manchester</b><i>EGCC</i></span></label>
+        <label><input type="radio" name="veld" value="ksan"><span><b>San Diego</b><i>KSAN</i></span></label>
+      </div><p class="maat" data-t="v_klein"></p><div class="keus velden">
+        <label><input type="radio" name="veld" value="ehbk"><span><b>Maastricht</b><i>EHBK</i></span></label>
+        <label><input type="radio" name="veld" value="eddg"><span><b>Münster Osnabrück</b><i>EDDG</i></span></label>
+        <label><input type="radio" name="veld" value="eglc"><span><b>London City</b><i>EGLC</i></span></label>
+        <label><input type="radio" name="veld" value="kbtv"><span><b>Burlington</b><i>KBTV</i></span></label>
       </div>
     </fieldset>
 

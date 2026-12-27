@@ -1,1 +1,1523 @@
-{"KLC":{"naam":"KLM Cityhopper","roep":"City","vorm":["####","###","##@"],"vloot":[["E190",28],["E75L",17],["E295",18]]}}
+{
+ "KLM": {
+  "naam": "KLM",
+  "roep": "KLM",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B737",
+    5
+   ],
+   [
+    "B738",
+    14
+   ],
+   [
+    "B739",
+    3
+   ],
+   [
+    "A21N",
+    5
+   ],
+   [
+    "A332",
+    2
+   ],
+   [
+    "A333",
+    2
+   ],
+   [
+    "B772",
+    5
+   ],
+   [
+    "B77W",
+    6
+   ],
+   [
+    "B789",
+    5
+   ],
+   [
+    "B78X",
+    5
+   ]
+  ]
+ },
+ "TRA": {
+  "naam": "Transavia",
+  "roep": "Transavia",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B738",
+    12
+   ],
+   [
+    "A20N",
+    3
+   ],
+   [
+    "A21N",
+    8
+   ],
+   [
+    "B737",
+    1
+   ]
+  ]
+ },
+ "BAW": {
+  "naam": "British Airways",
+  "roep": "Speedbird",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A319",
+    5
+   ],
+   [
+    "A320",
+    12
+   ],
+   [
+    "A20N",
+    5
+   ],
+   [
+    "A21N",
+    4
+   ],
+   [
+    "A321",
+    3
+   ],
+   [
+    "B772",
+    7
+   ],
+   [
+    "B77W",
+    3
+   ],
+   [
+    "B789",
+    4
+   ],
+   [
+    "B788",
+    2
+   ],
+   [
+    "A35K",
+    4
+   ],
+   [
+    "A388",
+    2
+   ]
+  ]
+ },
+ "CLH": {
+  "naam": "Lufthansa CityLine",
+  "roep": "Hansaline",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A319",
+    4
+   ],
+   [
+    "CRJ9",
+    3
+   ],
+   [
+    "E190",
+    2
+   ]
+  ]
+ },
+ "OCN": {
+  "naam": "Discover Airlines",
+  "roep": "Ocean",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A320",
+    5
+   ],
+   [
+    "A333",
+    4
+   ]
+  ]
+ },
+ "CFG": {
+  "naam": "Condor",
+  "roep": "Condor",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A320",
+    4
+   ],
+   [
+    "A321",
+    5
+   ],
+   [
+    "A339",
+    4
+   ]
+  ]
+ },
+ "SWR": {
+  "naam": "Swiss",
+  "roep": "Swiss",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "BCS3",
+    6
+   ],
+   [
+    "A320",
+    4
+   ],
+   [
+    "A321",
+    3
+   ],
+   [
+    "A20N",
+    2
+   ]
+  ]
+ },
+ "AUA": {
+  "naam": "Austrian Airlines",
+  "roep": "Austrian",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A320",
+    6
+   ],
+   [
+    "E195",
+    4
+   ],
+   [
+    "A321",
+    2
+   ]
+  ]
+ },
+ "BEL": {
+  "naam": "Brussels Airlines",
+  "roep": "Beeline",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A319",
+    4
+   ],
+   [
+    "A320",
+    5
+   ],
+   [
+    "A333",
+    4
+   ],
+   [
+    "A20N",
+    2
+   ]
+  ]
+ },
+ "LOT": {
+  "naam": "LOT Polish Airlines",
+  "roep": "LOT",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "E190",
+    3
+   ],
+   [
+    "E195",
+    4
+   ],
+   [
+    "B738",
+    3
+   ],
+   [
+    "B38M",
+    3
+   ]
+  ]
+ },
+ "FIN": {
+  "naam": "Finnair",
+  "roep": "Finnair",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A319",
+    2
+   ],
+   [
+    "A320",
+    3
+   ],
+   [
+    "A321",
+    5
+   ],
+   [
+    "E190",
+    4
+   ]
+  ]
+ },
+ "IBE": {
+  "naam": "Iberia",
+  "roep": "Iberia",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A320",
+    4
+   ],
+   [
+    "A20N",
+    3
+   ],
+   [
+    "A321",
+    2
+   ],
+   [
+    "A359",
+    2
+   ],
+   [
+    "A332",
+    2
+   ]
+  ]
+ },
+ "IBS": {
+  "naam": "Iberia Express",
+  "roep": "Iberexpress",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A320",
+    4
+   ],
+   [
+    "A21N",
+    3
+   ]
+  ]
+ },
+ "ITY": {
+  "naam": "ITA Airways",
+  "roep": "Itarrow",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A320",
+    4
+   ],
+   [
+    "BCS3",
+    3
+   ],
+   [
+    "A20N",
+    3
+   ]
+  ]
+ },
+ "EJU": {
+  "naam": "easyJet Europe",
+  "roep": "Alpine",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A319",
+    2
+   ],
+   [
+    "A320",
+    6
+   ],
+   [
+    "A20N",
+    3
+   ]
+  ]
+ },
+ "WZZ": {
+  "naam": "Wizz Air",
+  "roep": "Wizzair",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A320",
+    2
+   ],
+   [
+    "A321",
+    4
+   ],
+   [
+    "A21N",
+    7
+   ]
+  ]
+ },
+ "TUI": {
+  "naam": "TUI fly Deutschland",
+  "roep": "Tuijet",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B738",
+    5
+   ],
+   [
+    "B38M",
+    4
+   ]
+  ]
+ },
+ "TOM": {
+  "naam": "TUI Airways",
+  "roep": "Tomjet",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B738",
+    5
+   ],
+   [
+    "B38M",
+    4
+   ],
+   [
+    "B788",
+    2
+   ],
+   [
+    "B789",
+    1
+   ]
+  ]
+ },
+ "JAF": {
+  "naam": "TUI fly Belgium",
+  "roep": "Beauty",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B738",
+    5
+   ],
+   [
+    "B38M",
+    4
+   ],
+   [
+    "E190",
+    2
+   ]
+  ]
+ },
+ "LOG": {
+  "naam": "Loganair",
+  "roep": "Logan",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "AT76",
+    5
+   ],
+   [
+    "E145",
+    3
+   ]
+  ]
+ },
+ "CFE": {
+  "naam": "BA CityFlyer",
+  "roep": "Flyer",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "E190",
+    1
+   ]
+  ]
+ },
+ "SHT": {
+  "naam": "British Airways Shuttle",
+  "roep": "Shuttle",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A319",
+    3
+   ],
+   [
+    "A320",
+    6
+   ],
+   [
+    "A321",
+    2
+   ]
+  ]
+ },
+ "VIR": {
+  "naam": "Virgin Atlantic",
+  "roep": "Virgin",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A333",
+    3
+   ],
+   [
+    "A339",
+    3
+   ],
+   [
+    "A35K",
+    4
+   ],
+   [
+    "B789",
+    5
+   ]
+  ]
+ },
+ "SXS": {
+  "naam": "SunExpress",
+  "roep": "Sunexpress",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B738",
+    6
+   ],
+   [
+    "B38M",
+    4
+   ]
+  ]
+ },
+ "AEE": {
+  "naam": "Aegean Airlines",
+  "roep": "Aegean",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A320",
+    4
+   ],
+   [
+    "A20N",
+    3
+   ],
+   [
+    "A21N",
+    3
+   ]
+  ]
+ },
+ "ROT": {
+  "naam": "TAROM",
+  "roep": "Tarom",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B738",
+    4
+   ],
+   [
+    "AT76",
+    1
+   ]
+  ]
+ },
+ "BOX": {
+  "naam": "AeroLogic",
+  "roep": "German Cargo",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B77L",
+    1
+   ]
+  ]
+ },
+ "GEC": {
+  "naam": "Lufthansa Cargo",
+  "roep": "Lufthansa Cargo",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B77L",
+    1
+   ]
+  ]
+ },
+ "UPS": {
+  "naam": "UPS Airlines",
+  "roep": "UPS",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B763",
+    5
+   ],
+   [
+    "B748",
+    2
+   ],
+   [
+    "MD11",
+    1
+   ]
+  ]
+ },
+ "ICE": {
+  "naam": "Icelandair",
+  "roep": "Iceair",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B38M",
+    4
+   ],
+   [
+    "B39M",
+    2
+   ],
+   [
+    "B752",
+    3
+   ]
+  ]
+ },
+ "DLA": {
+  "naam": "Air Dolomiti",
+  "roep": "Dolomiti",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "E195",
+    3
+   ],
+   [
+    "E190",
+    3
+   ]
+  ]
+ },
+ "JBU": {
+  "naam": "JetBlue",
+  "roep": "JetBlue",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A320",
+    5
+   ],
+   [
+    "A321",
+    6
+   ],
+   [
+    "A21N",
+    3
+   ],
+   [
+    "BCS3",
+    4
+   ]
+  ]
+ },
+ "EDV": {
+  "naam": "Endeavor Air",
+  "roep": "Endeavor",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "CRJ9",
+    1
+   ]
+  ]
+ },
+ "RPA": {
+  "naam": "Republic Airways",
+  "roep": "Brickyard",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "E75L",
+    1
+   ]
+  ]
+ },
+ "ENY": {
+  "naam": "Envoy Air",
+  "roep": "Envoy",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "E75L",
+    1
+   ]
+  ]
+ },
+ "JIA": {
+  "naam": "PSA Airlines",
+  "roep": "Blue Streak",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "CRJ9",
+    3
+   ],
+   [
+    "CRJ7",
+    2
+   ]
+  ]
+ },
+ "PDT": {
+  "naam": "Piedmont Airlines",
+  "roep": "Piedmont",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "E145",
+    1
+   ]
+  ]
+ },
+ "GJS": {
+  "naam": "GoJet Airlines",
+  "roep": "Lindbergh",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "CRJ7",
+    1
+   ]
+  ]
+ },
+ "SKW": {
+  "naam": "SkyWest Airlines",
+  "roep": "Skywest",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "E75L",
+    5
+   ],
+   [
+    "CRJ9",
+    1
+   ],
+   [
+    "CRJ7",
+    2
+   ]
+  ]
+ },
+ "ASA": {
+  "naam": "Alaska Airlines",
+  "roep": "Alaska",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B738",
+    3
+   ],
+   [
+    "B739",
+    5
+   ],
+   [
+    "B39M",
+    5
+   ]
+  ]
+ },
+ "SWA": {
+  "naam": "Southwest Airlines",
+  "roep": "Southwest",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B737",
+    5
+   ],
+   [
+    "B738",
+    4
+   ],
+   [
+    "B38M",
+    5
+   ]
+  ]
+ },
+ "FFT": {
+  "naam": "Frontier Airlines",
+  "roep": "Frontier Flight",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A20N",
+    4
+   ],
+   [
+    "A21N",
+    3
+   ],
+   [
+    "A321",
+    2
+   ]
+  ]
+ },
+ "AAY": {
+  "naam": "Allegiant Air",
+  "roep": "Allegiant",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A319",
+    2
+   ],
+   [
+    "A320",
+    4
+   ]
+  ]
+ },
+ "HAL": {
+  "naam": "Hawaiian Airlines",
+  "roep": "Hawaiian",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A332",
+    1
+   ]
+  ]
+ },
+ "WJA": {
+  "naam": "WestJet",
+  "roep": "Westjet",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B738",
+    3
+   ],
+   [
+    "B38M",
+    4
+   ]
+  ]
+ },
+ "CMP": {
+  "naam": "Copa Airlines",
+  "roep": "Copa",
+  "deel": "SA",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "B39M",
+    1
+   ]
+  ]
+ },
+ "AVA": {
+  "naam": "Avianca",
+  "roep": "Avianca",
+  "deel": "SA",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "A20N",
+    3
+   ],
+   [
+    "B788",
+    1
+   ]
+  ]
+ },
+ "BWA": {
+  "naam": "Caribbean Airlines",
+  "roep": "Caribbean Airlines",
+  "deel": "SA",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "B38M",
+    1
+   ]
+  ]
+ },
+ "LAN": {
+  "naam": "LATAM",
+  "roep": "Lan Chile",
+  "deel": "SA",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "B789",
+    2
+   ],
+   [
+    "B763",
+    1
+   ]
+  ]
+ },
+ "JAL": {
+  "naam": "Japan Airlines",
+  "roep": "Japanair",
+  "deel": "AS",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "B77W",
+    1
+   ],
+   [
+    "A35K",
+    3
+   ],
+   [
+    "B789",
+    4
+   ]
+  ]
+ },
+ "ANA": {
+  "naam": "All Nippon Airways",
+  "roep": "All Nippon",
+  "deel": "AS",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "B77W",
+    4
+   ],
+   [
+    "B789",
+    3
+   ]
+  ]
+ },
+ "AAR": {
+  "naam": "Asiana Airlines",
+  "roep": "Asiana",
+  "deel": "AS",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "A359",
+    3
+   ],
+   [
+    "B77L",
+    1
+   ]
+  ]
+ },
+ "CCA": {
+  "naam": "Air China",
+  "roep": "Air China",
+  "deel": "AS",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "B77W",
+    3
+   ],
+   [
+    "A359",
+    2
+   ],
+   [
+    "B789",
+    2
+   ]
+  ]
+ },
+ "CES": {
+  "naam": "China Eastern",
+  "roep": "China Eastern",
+  "deel": "AS",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "B77W",
+    3
+   ],
+   [
+    "A359",
+    2
+   ]
+  ]
+ },
+ "AIC": {
+  "naam": "Air India",
+  "roep": "Airindia",
+  "deel": "AS",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "B77W",
+    3
+   ],
+   [
+    "A359",
+    2
+   ],
+   [
+    "B788",
+    3
+   ]
+  ]
+ },
+ "QFA": {
+  "naam": "Qantas",
+  "roep": "Qantas",
+  "deel": "AS",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "B789",
+    2
+   ],
+   [
+    "A388",
+    1
+   ]
+  ]
+ },
+ "MSR": {
+  "naam": "EgyptAir",
+  "roep": "Egyptair",
+  "deel": "AF",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "B77W",
+    2
+   ],
+   [
+    "B789",
+    3
+   ],
+   [
+    "A333",
+    1
+   ]
+  ]
+ },
+ "SVA": {
+  "naam": "Saudia",
+  "roep": "Saudia",
+  "deel": "ME",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "B77W",
+    3
+   ],
+   [
+    "B789",
+    3
+   ],
+   [
+    "B78X",
+    2
+   ]
+  ]
+ },
+ "ETH": {
+  "naam": "Ethiopian Airlines",
+  "roep": "Ethiopian",
+  "deel": "AF",
+  "vorm": [
+   "###"
+  ],
+  "vloot": [
+   [
+    "A359",
+    4
+   ],
+   [
+    "B788",
+    3
+   ]
+  ]
+ },
+ "RAM": {
+  "naam": "Royal Air Maroc",
+  "roep": "Royalair Maroc",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "B738",
+    5
+   ],
+   [
+    "B38M",
+    1
+   ],
+   [
+    "B788",
+    1
+   ]
+  ]
+ },
+ "MEA": {
+  "naam": "Middle East Airlines",
+  "roep": "Cedar Jet",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A21N",
+    3
+   ],
+   [
+    "A332",
+    1
+   ]
+  ]
+ },
+ "TAR": {
+  "naam": "Tunisair",
+  "roep": "Tunair",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "A320",
+    1
+   ]
+  ]
+ },
+ "UBT": {
+  "naam": "Air Hamburg",
+  "roep": "Air Hamburg",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "E50P",
+    3
+   ],
+   [
+    "C56X",
+    2
+   ]
+  ]
+ },
+ "NJE": {
+  "naam": "NetJets Europe",
+  "roep": "Fraction",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@",
+   "#@",
+   "####"
+  ],
+  "vloot": [
+   [
+    "C56X",
+    3
+   ],
+   [
+    "CL35",
+    2
+   ],
+   [
+    "GL5T",
+    1
+   ]
+  ]
+ },
+ "EJA": {
+  "naam": "NetJets",
+  "roep": "Execjet",
+  "deel": "NA",
+  "vorm": [
+   "###",
+   "####"
+  ],
+  "vloot": [
+   [
+    "C56X",
+    4
+   ],
+   [
+    "CL35",
+    3
+   ],
+   [
+    "C68A",
+    3
+   ]
+  ]
+ },
+ "LGL": {
+  "naam": "Luxair",
+  "roep": "Luxair",
+  "deel": "EU",
+  "vorm": [
+   "###",
+   "##@"
+  ],
+  "vloot": [
+   [
+    "DH8D",
+    5
+   ],
+   [
+    "B738",
+    4
+   ]
+  ]
+ },
+ "KLC": {
+  "naam": "KLM Cityhopper",
+  "roep": "City",
+  "deel": "EU",
+  "vorm": [
+   "##@",
+   "###"
+  ],
+  "vloot": [
+   [
+    "E75L",
+    17
+   ],
+   [
+    "E190",
+    26
+   ],
+   [
+    "E295",
+    20
+   ]
+  ]
+ }
+}

@@ -6,7 +6,7 @@ import { t } from './taal.js';
 export const KNOP = { oplijnen: 'Line up and wait', start: 'Cleared for take-off', landen: 'Cleared to land', door: 'Continue approach', doorstart: 'Go around',
   kruisen: 'Cross runway', wacht: 'Hold position', stop: 'Stop immediately', over: 'Contact departure', push: 'Push and start approved', taxi: 'Taxi to runway', binnen: 'Taxi to gate', verder: 'Continue taxi', voorrang: 'Give way' };
 /** Tekst op de knop, met de baan, de gate of de ander erbij. */
-const naamVan = (k, v, sim) => k === 'over' ? `Contact ${sim.naar(v)}` : k === 'taxi' ? `${KNOP.taxi} ${v.baan}` : k === 'binnen' ? `${KNOP.binnen} ${v.gate}` : k === 'voorrang' ? `Give way to ${sim.buur(v)?.id}` : KNOP[k];
+const naamVan = (k, v, sim) => k === 'kruisen' && v.terugrij ? 'Backtrack approved' : k === 'over' ? `Contact ${sim.naar(v)}` : k === 'taxi' ? `${KNOP.taxi} ${v.baan}` : k === 'binnen' ? `${KNOP.binnen} ${v.gate}` : k === 'voorrang' ? `Give way to ${sim.buur(v)?.id}` : KNOP[k];
 
 const zet = (el, html) => { if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } };
 /** De opdrachten die nu kunnen, met de volledige zin als uitleg. Beginners krijgen alleen wat ze nodig hebben. */

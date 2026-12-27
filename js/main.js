@@ -25,13 +25,20 @@ const saves = { lees: () => bewaar.lees('saves', []), zet(s) { bewaar.zet('saves
 let dienst = null;                                  // { id, veld, niveau, metar, verzonnen } van de lopende dienst
 const slaOp = () => { if (dienst && sim) saves.zet({ ...dienst, op: Date.now(), stand: sim.bewaar() }); };
 
+/* ── vliegvelden: pas ophalen als ze nodig zijn ── */
+const velden = new Map();
+const laadVeld = id => { if (!/^[a-z]{4}$/.test(id)) id = 'eham'; if (!velden.has(id)) velden.set(id, haal(`data/${id}.json`).then(d => new Veld(d)).catch(f => { velden.delete(id); throw f; })); return velden.get(id); };
+
 /* ── menu ── */
 const veilig = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 function tekenMenu() {
   const l = saves.lees();
-  $('#saves').innerHTML = l.length ? l.map(s => `<div class="save"><div><b>${veilig(veld.naam)} ${POS[s.positie] ?? 'Tower'}</b><i>${veilig(tm('saveRegel', { niveau: tm('n_' + s.niveau), min: Math.floor(s.stand.tijd / 60), score: s.stand.score }))}</i><i>${new Date(s.op).toLocaleString(welkeTaal(), { dateStyle: 'medium', timeStyle: 'short' })}</i></div><button type="button" data-wis="${veilig(s.id)}">${tm('wissen')}</button><button type="button" data-verder="${veilig(s.id)}">${tm('doorgaan')}</button></div>`).join('') : `<p>${tm('geenSaves')}</p>`;
+  $('#saves').innerHTML = l.length ? l.map(s => `<div class="save"><div><b>${veilig(s.naam ?? 'Amsterdam Schiphol')} ${POS[s.positie] ?? 'Tower'}</b><i>${veilig(tm('saveRegel', { niveau: tm('n_' + s.niveau), min: Math.floor(s.stand.tijd / 60), score: s.stand.score }))}</i><i>${new Date(s.op).toLocaleString(welkeTaal(), { dateStyle: 'medium', timeStyle: 'short' })}</i></div><button type="button" data-wis="${veilig(s.id)}">${tm('wissen')}</button><button type="button" data-verder="${veilig(s.id)}">${tm('doorgaan')}</button></div>`).join('') : `<p>${tm('geenSaves')}</p>`;
   const nu = $('#niveaus input:checked')?.value ?? bewaar.lees('niveau', 'beginner');
   $('#niveaus').innerHTML = Object.keys(NIVEAU).map(n => `<label><input type="radio" name="niveau" value="${n}"${n === nu ? ' checked' : ''}><span><b>${tm('n_' + n)}</b><i>${tm('n_' + n + '_u')}</i></span></label>`).join('');
+  tekenOnderschrift();
+}
+function tekenOnderschrift() {
   $('#voorbeeldtekst').textContent = tm('voorbeeld', { veld: veld.naam, banen: veld.banen.length, gates: veld.gates.length, mij: veld.verkeer.length });
 }
 function taalOp(nieuw) {
@@ -42,11 +49,12 @@ function taalOp(nieuw) {
 function drukteVan(niveau) { for (const n of ['aankomst', 'vertrek']) { const i = $(`[name=${n}]`); i.value = NIVEAU[niveau][n]; i.nextElementSibling.textContent = i.value; } }
 
 async function opstart() {
-  [veld, maatschappijen] = await Promise.all([haal('data/eham.json').then(d => new Veld(d)), haal('data/maatschappijen.json')]);
+  [veld, maatschappijen] = await Promise.all([laadVeld(bewaar.lees('veld', 'eham')).catch(() => laadVeld('eham')), haal('data/maatschappijen.json')]); $(`[name=veld][value=${veld.icao.toLowerCase()}]`).checked = true;
   spraak = new Spraak(s => { $('#spraakstand').textContent = s; }, live); spraak.mic = bewaar.lees('mic', '');
   taalOp(bewaar.lees('taal', 'en')); drukteVan($('#niveaus input:checked').value);
-  const voorbeeld = new Grondradar($('#voorbeeld'), veld, { vast: true });
+  let voorbeeld = new Grondradar($('#voorbeeld'), veld, { vast: true });
   const tekenVoorbeeld = () => voorbeeld.teken();
+  const kiesVeld = async id => { veld = await laadVeld(id); if ($(`[name=veld]:checked`)?.value !== id) return; bewaar.zet('veld', id); voorbeeld = new Grondradar($('#voorbeeld'), veld, { vast: true }); tekenVoorbeeld(); tekenOnderschrift(); };
   new ResizeObserver(tekenVoorbeeld).observe($('#voorbeeld')); Promise.all(['700 12px "B612 Mono"', '12px "B612 Mono"'].map(f => document.fonts?.load(f))).then(tekenVoorbeeld); tekenVoorbeeld();
 
   const naar = nieuw => { $('#menu').hidden = nieuw; $('#startform').hidden = !nieuw; $('#paneel').scrollTop = 0; };
@@ -57,7 +65,7 @@ async function opstart() {
     if (v) { const s = saves.lees().find(q => q.id === v.dataset.verder); if (s) hervat(s); }
   });
   $('#startform').addEventListener('input', e => { if (e.target.type === 'range') e.target.nextElementSibling.textContent = e.target.value; });
-  $('#startform').addEventListener('change', e => { if (e.target.name === 'weer') $('#metarveld').hidden = e.target.value !== 'eigen'; if (e.target.name === 'niveau') { drukteVan(e.target.value); bewaar.zet('niveau', e.target.value); } });
+  $('#startform').addEventListener('change', e => { if (e.target.name === 'veld') kiesVeld(e.target.value).catch(stuk); if (e.target.name === 'weer') $('#metarveld').hidden = e.target.value !== 'eigen'; if (e.target.name === 'niveau') { drukteVan(e.target.value); bewaar.zet('niveau', e.target.value); } });
   $('#startform').addEventListener('submit', e => { e.preventDefault(); begin(Object.fromEntries(new FormData(e.target))); });
   document.addEventListener('click', e => { const k = e.target.closest('[data-taal]'); if (k) taalOp(k.dataset.taal); });
   instellingen(); await spraak.kies(bewaar.lees('motor', 'auto'));
@@ -66,7 +74,7 @@ async function opstart() {
 async function metarVoor(keus, eigen) {
   const nu = new Date(), p = n => String(n).padStart(2, '0'), stempel = `${p(nu.getUTCDate())}${p(nu.getUTCHours())}${p(nu.getUTCMinutes())}Z`;
   if (keus === 'eigen' && eigen.trim()) return { metar: eigen.trim() };
-  if (keus === 'mooi') return { metar: `${veld.icao} ${stempel} 02006KT CAVOK 12/06 Q1018 NOSIG` };
+  if (keus === 'mooi') return { metar: `${veld.icao} ${stempel} ${String(Math.round(veld.kop(veld.combinaties[0].landing[0]).koers / 10) * 10 || 360).padStart(3, '0')}06KT CAVOK 12/06 Q1018 NOSIG` };
   try { const r = await fetch(`weer.php?veld=${veld.icao}`, { signal: AbortSignal.timeout?.(6000) }), j = await r.json(); if (r.ok && j.metar) return { metar: j.metar }; } catch { /* geen server of geen verbinding */ }
   return { metar: maakMetar(veld.icao, nu), verzonnen: true };
 }
@@ -83,7 +91,7 @@ const zetRadio = () => { radio = new Radio($('#radio')); radio.aan = bewaar.lees
 function beginTijd(keus) { const d = new Date(); if (keus !== 'nu') d.setUTCHours((keus === 'nacht' ? 23 : 12) - Math.round(veld.pos[1] / 15), 0, 0, 0); return d; }
 
 async function begin(keus) {
-  const regel = NIVEAU[keus.niveau] ?? NIVEAU.beginner, { metar, verzonnen } = await metarVoor(keus.weer, keus.metar ?? ''), weer = leesMetar(metar);
+  veld = await laadVeld(keus.veld); const regel = NIVEAU[keus.niveau] ?? NIVEAU.beginner, { metar, verzonnen } = await metarVoor(keus.weer, keus.metar ?? ''), weer = leesMetar(metar);
   let combinatie = kiesCombinatie(veld.combinaties, weer.wind, b => veld.kop(b).koers);
   const begint = beginTijd(keus.tijd);
   combinatie = openBanen(combinatie, +keus.aankomst, +keus.vertrek, (begint.getUTCHours() + Math.round(veld.pos[1] / 15) + 24) % 24);
@@ -91,13 +99,13 @@ async function begin(keus) {
   zetRadio();
   sim = new Sim({ positie: keus.positie, veld, maatschappijen, weer, combinatie, regel, perUurA: +keus.aankomst, perUurV: +keus.vertrek, begin: begint, ...haken });
   // Meteen iets te doen: vertrekkers al onderweg en een aankomer op de eindnadering
-  if (+keus.vertrek) { if (sim.ground) { sim.vertrek().klaarOm = 4; if (!regel.eenBaan) sim.vertrek().klaarOm = 25; if (sim.tower) sim.vertrek(.75); } else { sim.vertrek(.8); if (!regel.eenBaan) sim.vertrek(.55); } }
+  if (+keus.vertrek) { if (sim.ground) { for (const om of regel.eenBaan ? [4] : [4, 25]) { const v = sim.vertrek(); if (v) v.klaarOm = sim.tijd + om; } if (sim.tower) sim.vertrek(.75); } else { sim.vertrek(.8); if (!regel.eenBaan) sim.vertrek(.55); } }
   if (+keus.aankomst) sim.aankomst(combinatie.landing[0], (sim.tower ? 10 : 4) * NM);
-  dienst = { id: Date.now().toString(36), veld: 'eham', positie: keus.positie, niveau: keus.niveau, metar, verzonnen: !!verzonnen };
+  dienst = { id: Date.now().toString(36), veld: keus.veld, naam: veld.naam, positie: keus.positie, niveau: keus.niveau, metar, verzonnen: !!verzonnen };
   speel(t('begonnen', { roep: `${veld.roep} ${POS[sim.positie]}`, landen: combinatie.landing.join(t('en')), starten: combinatie.start.join(t('en')) }));
 }
-function hervat(s) {
-  const { stand, op, ...d } = s; dienst = d; zetRadio();
+async function hervat(s) {
+  const { stand, op, ...d } = s; veld = await laadVeld(d.veld); dienst = d; zetRadio();
   sim = Sim.herstel(stand, { veld, maatschappijen, ...haken }); speel(t('hervat', { roep: `${veld.roep} ${POS[sim.positie]}` }));
 }
 
@@ -182,7 +190,7 @@ function voer(v, opdrachten, metWind = false) {
 function zin(zinnen, gesproken) {
   const el = $('#verstaan'), opFreq = sim.opFreq; let eerste = null;
   for (const z of zinnen) {
-    const r = vertaal(z, opFreq, veld.baannamen); eerste ??= r;
+    const r = vertaal(z, opFreq, veld.baannamen, veld.namen); eerste ??= r;
     if (!r.fout) { el.className = ''; el.textContent = t(gesproken ? 'verstaan' : 'verstuurd', { z }); voer(r.vlucht, r.opdrachten, r.wind); return true; }
   }
   el.className = 'fout';
@@ -199,7 +207,7 @@ function bedien() {
   const inv = $('#invoer'), log = []; let plek = 0; inv.addEventListener('input', aanvul);
   inv.addEventListener('keydown', e => {
     const heel = aanvul();
-    if (e.key === 'Enter' && inv.value.trim()) { const z = inv.value.trim(); log.push(z); plek = log.length; zin([...(gekozen ? [`${gekozen} ${z}`] : []), z].sort((a, b) => !!vertaal(a, sim.opFreq, veld.baannamen).fout - !!vertaal(b, sim.opFreq, veld.baannamen).fout), false); inv.value = ''; aanvul(); }
+    if (e.key === 'Enter' && inv.value.trim()) { const z = inv.value.trim(); log.push(z); plek = log.length; zin([...(gekozen ? [`${gekozen} ${z}`] : []), z].sort((a, b) => !!vertaal(a, sim.opFreq, veld.baannamen, veld.namen).fout - !!vertaal(b, sim.opFreq, veld.baannamen, veld.namen).fout), false); inv.value = ''; aanvul(); }
     else if (heel && (e.key === 'Tab' || (e.key === 'ArrowRight' && inv.selectionStart === inv.value.length))) { e.preventDefault(); inv.value = heel; aanvul(); }
     else if (e.key === 'ArrowUp' && log.length) { e.preventDefault(); plek = Math.max(0, plek - 1); inv.value = log[plek]; aanvul(); }
     else if (e.key === 'ArrowDown' && log.length) { e.preventDefault(); plek = Math.min(log.length, plek + 1); inv.value = log[plek] ?? ''; aanvul(); }

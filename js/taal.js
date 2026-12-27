@@ -3,7 +3,7 @@
 const T = {
   titel: ['ATC Simulator', 'ATC-simulator'],
   intro: ['Run the traffic at a real airport. Talk to the pilots, or use the buttons.', 'Regel het verkeer op een echt vliegveld. Praat tegen de piloten, of gebruik de knoppen.'],
-  veld: ['Airport', 'Vliegveld'], positie: ['Position', 'Positie'], volgt: ['coming later', 'volgt later'],
+  veld: ['Airport', 'Vliegveld'], v_groot: ['Large', 'Groot'], v_middel: ['Medium', 'Middelgroot'], v_klein: ['Small', 'Klein'], positie: ['Position', 'Positie'], volgt: ['coming later', 'volgt later'],
   banenN: ['{n} runways', '{n} banen'], towerUitleg: ['take-offs and landings', 'starten en landen'], groundUitleg: ['pushback and taxi', 'pushback en taxiën'], beideUitleg: ['from push and start to contact departure', 'van push en start tot contact departure'],
   niveau: ['Level', 'Niveau'],
   n_beginner: ['Beginner', 'Beginner'], n_beginner_u: ['One runway each, tips on what to do', 'Eén baan per soort, tips wat u doet'],

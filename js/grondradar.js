@@ -26,7 +26,13 @@ export class Grondradar {
     this.stand = 'heel';
     const [x0, y0, x1, y1] = this.kader; this.#pas(x0, y0, x1, y1, this.vast ? 74 : 40);
     // Links staan de lijsten en rechtsboven de radio; het veld komt in het deel dat vrij blijft
-    if (this.soort === 'grond' && this.vrij !== true && this.b > 820) { const l = this.b * .27, r = this.b * .07, o = 50, n = 20; this.s = Math.min((this.b - l - r - 60) / (x1 - x0), (this.h - o - n - 60) / (y1 - y0)); this.cx = (x0 + x1) / 2 - (l - r) / 2 / this.s; this.cy = (y0 + y1) / 2 + (o - n) / 2 / this.s; }
+    if (this.soort === 'grond' && this.vrij !== true && this.b > 820) {
+      const l = this.b * .27, n = 24, zet = (r, o) => { const s = Math.min((this.b - l - r - 70) / (x1 - x0), (this.h - o - n - 60) / (y1 - y0)); return { s, cx: (x0 + x1) / 2 - (l - r) / 2 / s, cy: (y0 + y1) / 2 + (o - n) / 2 / s }; };
+      Object.assign(this, zet(this.b * .05, 50));
+      // Valt er iets onder het radiopaneel, dan komt het veld ernaast of eronder, wat het grootst is
+      const onder = q => { const [x, y] = this.scherm(q[0], q[1]); return x > this.b * .735 && y < this.h * .38; };
+      if (this.veld.punten.some(onder) || this.veld.banen.some(b => onder(b.pa) || onder(b.pb))) { const p = zet(this.b * .26, 50), q = zet(0, this.h * .36); Object.assign(this, p.s > q.s ? p : q); }
+    }
   }
   /** Veld met de eindnadering van de landingsbanen in beeld. */
   metLucht() {
@@ -117,6 +123,13 @@ export class Grondradar {
         const [x, y] = this.scherm(...k.drempel).map((q, j) => q + (j ? k.dy : -k.dx) * uit);
         c.font = `700 ${land || st ? this.soort === 'lucht' ? 13 : 17 : 12}px "B612 Mono", monospace`; c.fillStyle = land && st ? K.beide : land ? K.A : st ? K.V : K.dof; c.fillText(naam, x, y); dicht.push([x - 16, y - 10, 32, 20, 8]);
       }
+    }
+
+    // Namen van de taxibanen, als er ruimte voor is
+    if (this.soort !== 'lucht' && s > .09 && veld.namen?.length) {
+      this.bordjes ??= veld.lijnen.filter(l => l[2]).map(([u, v, n]) => { const a = veld.punten[u], b = veld.punten[v]; return [n, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1])]; }).sort((a, b) => b[3] - a[3]);
+      const op = []; c.font = '700 12px "B612 Mono", monospace'; c.textAlign = 'center';
+      for (const [n, wx, wy] of this.bordjes) { const [x, y] = this.scherm(wx, wy); if (x < 0 || y < 0 || x > this.b || y > this.h || op.some(q => Math.hypot(q[0] - x, q[1] - y) < (q[2] === n ? 260 : 26))) continue; op.push([x, y, n]); const w = n.length * 7.4 + 6; c.fillStyle = K.grond; c.fillRect(x - w / 2, y - 8, w, 16); c.fillStyle = K.dof; c.fillText(n, x, y); }
     }
 
     // Gates, alleen van dichtbij

@@ -26,14 +26,14 @@ export class Veld {
   baanNaam(i) { return `${this.banen[i].a}/${this.banen[i].b}`; }
 
   /** Kortste route over de taxibanen als rij punten, of null. */
-  route(van, naar) {
+  route(van, naar, via = null) {
     const n = this.punten.length, kost = new Float64Array(n).fill(Infinity), terug = new Int32Array(n).fill(-1), klaar = new Uint8Array(n);
     kost[van] = 0; const rij = [van];
     while (rij.length) {
       let k = 0; for (let i = 1; i < rij.length; i++) if (kost[rij[i]] < kost[rij[k]]) k = i;
       const u = rij.splice(k, 1)[0]; if (klaar[u]) continue; klaar[u] = 1; if (u === naar) break;
       for (const b of this.buren[u]) {
-        const w = kost[u] + b.m * (this.punten[u][2] || this.punten[b.n][2] ? DURE_BAAN : 1);
+        const w = kost[u] + b.m * (this.punten[u][2] || this.punten[b.n][2] ? DURE_BAAN : 1) * (via && b.naam && !via.includes(b.naam) ? 8 : 1);
         if (w < kost[b.n]) { kost[b.n] = w; terug[b.n] = u; rij.push(b.n); }
       }
     }
@@ -42,6 +42,13 @@ export class Veld {
     return pad;
   }
 
+  /** Namen van de taxibanen op dit veld; leeg als de bron ze niet heeft. */
+  get namen() { return this.taxinamen ??= [...new Set(this.lijnen.map(l => l[2]).filter(Boolean))]; }
+  /** De taxibanen langs een route, in volgorde. Korte stukjes tellen niet mee. */
+  langsNamen(route, vanaf = 0) {
+    const l = []; for (let i = vanaf; i < route.length - 1; i++) { const b = this.lijn(route[i], route[i + 1]); if (!b?.naam) continue; if (l.at(-1)?.[0] === b.naam) l.at(-1)[1] += b.m; else l.push([b.naam, b.m]); }
+    return l.filter(([, m], i) => m > 70 || i === l.length - 1).map(([n]) => n).filter((n, i, q) => n !== q[i - 1]).slice(0, 8);
+  }
   lijn(u, v) { return this.buren[u].find(b => b.n === v); }
 
   /** Afstand langs de baan vanaf de drempel van deze kop tot een oprit. */

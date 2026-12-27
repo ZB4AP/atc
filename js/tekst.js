@@ -6,7 +6,7 @@ export const ALFABET = { A: 'alfa', B: 'bravo', C: 'charlie', D: 'delta', E: 'ec
 const ZIJDE = { L: 'left', R: 'right', C: 'center' };
 
 /** "1234" of "12A" voluit: "one two three four", "one two alfa". */
-export const spel = s => [...String(s).toUpperCase()].map(c => CIJFER[c] ?? ALFABET[c] ?? c).join(' ');
+export const spel = s => [...String(s).toUpperCase().replace(/-/g, '')].map(c => CIJFER[c] ?? ALFABET[c] ?? c).join(' ');
 
 /** "18R" → "one eight right" */
 export const baanVoluit = b => { const m = /^(\d+)([LRC]?)$/.exec(b); return m ? spel(m[1]) + (m[2] ? ' ' + ZIJDE[m[2]] : '') : b; };
@@ -34,6 +34,7 @@ export const roep = v => dubbel(v.id, roepVoluit(v));
 export const baanTekst = b => 'runway ' + dubbel(b, baanVoluit(b));
 export const gateTekst = g => g ? dubbel(g, spel(g)) : 'the apron';
 export const windTekst = w => !w || w.kt < 3 ? 'wind calm' : dubbel(`wind ${w.vrb ? 'variable' : String(w.richting).padStart(3, '0') + '°'} ${w.kt} kt${w.vlaag ? ' gusting ' + w.vlaag : ''}`, windVoluit(w));
+const viaTekst = (v, w) => { const l = w.via?.(v) ?? []; return l.length ? ' via ' + dubbel(l.join(', '), l.map(spel).join(', ')) : ''; };
 const stationFreq = (o, wereld) => { const f = wereld.veld.freq[{ departure: 'dep', tower: 'twr', ground: 'gnd', approach: 'app' }[o.naar]] ?? ''; return dubbel(f, freqVoluit(f, wereld.regio)); };
 
 /** Wat de verkeersleider zegt bij een opdracht. */
@@ -46,11 +47,11 @@ export function atcZin(o, v, wereld) {
     case 'door': return 'continue approach';
     case 'doorstart': return 'go around';
     case 'push': return 'push and start approved';
-    case 'taxi': return `taxi to holding point ${baan}`;
-    case 'binnen': return `taxi to gate ${gateTekst(v.gate)}`;
+    case 'taxi': return `taxi to holding point ${baan}${viaTekst(v, wereld)}`;
+    case 'binnen': return `taxi to gate ${gateTekst(v.gate)}${viaTekst(v, wereld)}`;
     case 'verder': return 'continue taxi';
     case 'voorrang': { const q = wereld.vlucht?.(o.id) ?? wereld.buur?.(v); return q ? `give way to ${roep(q)}` : 'give way'; }
-    case 'kruisen': return `cross ${baan}`;
+    case 'kruisen': return v.terugrij ? `backtrack ${baan} approved` : `cross ${baan}`;
     case 'wacht': return 'hold position';
     case 'stop': return wereld.regio === 'us' ? 'cancel take-off clearance' : 'stop immediately';
     case 'over': return `contact ${o.naar} ${stationFreq(o, wereld)}`;
@@ -68,11 +69,11 @@ export function pilootZin(o, v, wereld) {
     case 'door': return `Continue approach, ${ik}`;
     case 'doorstart': return `Going around, ${ik}`;
     case 'push': return `Push and start approved, ${ik}`;
-    case 'taxi': return `Taxi to holding point ${baan}, ${ik}`;
-    case 'binnen': return `Taxi to gate ${gateTekst(v.gate)}, ${ik}`;
+    case 'taxi': return `Taxi to holding point ${baan}${viaTekst(v, wereld)}, ${ik}`;
+    case 'binnen': return `Taxi to gate ${gateTekst(v.gate)}${viaTekst(v, wereld)}, ${ik}`;
     case 'verder': return `Continue taxi, ${ik}`;
     case 'voorrang': { const q = wereld.vlucht?.(o.id); return `Giving way${q ? ` to ${roep(q)}` : ''}, ${ik}`; }
-    case 'kruisen': return `Crossing ${baan}, ${ik}`;
+    case 'kruisen': return `${v.terugrij ? 'Backtracking' : 'Crossing'} ${baan}, ${ik}`;
     case 'wacht': return `Holding position, ${ik}`;
     case 'stop': return `Stopping, ${ik}`;
     case 'over': return `${o.naar[0].toUpperCase() + o.naar.slice(1)} ${stationFreq(o, wereld)}, ${ik}, bye`;

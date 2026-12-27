@@ -150,3 +150,5 @@ dialog label{display:flex;align-items:center;gap:8px;margin:8px 0}
 @media (max-width:1020px){#frequentie,.scorevak{display:none}#balk{flex-wrap:wrap;padding:6px 12px}#regel{left:16px}}
 @media (max-width:820px){body{overflow:auto}#start{grid-template-columns:1fr}#start aside{display:none}#paneel{padding:24px;border:0}#kop{overflow:auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.maat{margin:10px 0 5px;font-size:13px;color:var(--dof)}legend+.maat{margin-top:0}

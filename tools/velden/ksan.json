@@ -1,0 +1,106 @@
+{
+ "naam": "San Diego",
+ "roep": "Lindbergh",
+ "regio": "us",
+ "vast": {
+  "deel": "NA",
+  "freq": {
+   "twr": "118.300",
+   "gnd": "123.900",
+   "dep": "119.600",
+   "app": "124.350",
+   "atis": "134.800"
+  },
+  "overgang": 18000,
+  "verkeer": [
+   [
+    "SWA",
+    150
+   ],
+   [
+    "UAL",
+    45
+   ],
+   [
+    "DAL",
+    45
+   ],
+   [
+    "AAL",
+    38
+   ],
+   [
+    "ASA",
+    55
+   ],
+   [
+    "SKW",
+    30
+   ],
+   [
+    "JBU",
+    8
+   ],
+   [
+    "FFT",
+    12
+   ],
+   [
+    "AAY",
+    4
+   ],
+   [
+    "HAL",
+    3
+   ],
+   [
+    "WJA",
+    3
+   ],
+   [
+    "ACA",
+    3
+   ],
+   [
+    "BAW",
+    2
+   ],
+   [
+    "JAL",
+    2
+   ],
+   [
+    "DLH",
+    1
+   ],
+   [
+    "FDX",
+    3
+   ],
+   [
+    "UPS",
+    2
+   ]
+  ],
+  "alleenStart": [],
+  "alleenLanding": [],
+  "combinaties": [
+   {
+    "landing": [
+     "27"
+    ],
+    "start": [
+     "27"
+    ]
+   },
+   {
+    "landing": [
+     "9"
+    ],
+    "start": [
+     "9"
+    ]
+   }
+  ]
+ }
+}

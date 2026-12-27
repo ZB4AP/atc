@@ -107,7 +107,7 @@ const PATROON = [
   ['binnen', /\btaxi (to|2|too) (the |your )?(gate|stand|terminal|ramp|apron|parking)\b/],
   ['taxi', /\btaxi\b/],
   ['door', /\b(continue( approach)?|ca)\b/],
-  ['kruisen', /\b(cross(ing)?|x)\b/],
+  ['kruisen', /\b(cross(ing)?|x|back ?track(ing)?)\b/],
   ['wacht', /\b(hold position|hold short|hold|hp)\b/],
   ['over', /\b(contact|monitor)\s+(departure|ground|approach|arrival|radar|tower)\b/]
 ];
@@ -130,11 +130,19 @@ export function vindBaan(t, banen) {
   return null;
 }
 
+/** De taxibanen na "via": "via alfa bravo five" wordt A en B5, als het veld die namen kent. */
+export function vindVia(l, namen) {
+  const i = l.indexOf('via'); if (i < 0 || !namen.length) return [];
+  let s = ''; for (const w of l.slice(i + 1)) { if (['cross', 'crossing', 'hold', 'runway', 'then', 'give', 'gate', 'to'].includes(w)) break; const q = LETTER[w] ?? (w in GETAL ? String(GETAL[w]) : w in TIENTAL ? String(TIENTAL[w]) : /^[a-z]{1,2}\d{0,2}$|^\d{1,2}$/.test(w) ? w.toUpperCase() : ''); s += q; }
+  const uit = []; for (let p = 0; p < s.length;) { const n = [4, 3, 2, 1].map(k => s.slice(p, p + k)).find(q => namen.includes(q)); if (n) { uit.push(n); p += n.length; } else p++; }
+  return uit;
+}
+
 /**
  * Vertaalt een zin.
  * Geeft { vlucht, opdrachten: [{ soort, baan?, naar? }], wind, tekst } of { fout: 'roepnaam' | 'opdracht', vlucht?, tekst }.
  */
-export function vertaal(zin, vluchten, banen = []) {
+export function vertaal(zin, vluchten, banen = [], namen = []) {
   const l = woorden(zin), tekst = l.join(' ');
   const v = vindVlucht(l, vluchten);
   if (!v) return { fout: 'roepnaam', tekst };
@@ -148,6 +156,7 @@ export function vertaal(zin, vluchten, banen = []) {
     if (soort === 'voorrang') { const w = plat.slice(o.plek + m[0].length).trim().split(' '), q = vindVlucht(w, vluchten.filter(q => q !== v.vlucht)); if (q) o.id = q.vlucht.id; } if (soort === 'over') o.naar = m[2] === 'radar' || m[2] === 'arrival' ? 'approach' : m[2];
     if (soort === 'kruisen') { const b = vindBaan(cijfers(plat.slice(o.plek).split(' ')), banen); if (b) o.baan = b; }
     if (baan && !o.baan && soort !== 'over' && soort !== 'door' && soort !== 'doorstart') o.baan = baan;
+    if (soort === 'taxi' || soort === 'binnen') { const via = vindVia(rest, namen); if (via.length) o.via = via; }
     gevonden.push(o); over = over.replace(m[0], ' '.repeat(m[0].length));
   }
   if (!gevonden.length) return { fout: 'opdracht', vlucht: v.vlucht, tekst };

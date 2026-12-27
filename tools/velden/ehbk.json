@@ -1,0 +1,90 @@
+{
+ "naam": "Maastricht Aachen",
+ "roep": "Beek",
+ "regio": "eu",
+ "vast": {
+  "deel": "EU",
+  "freq": {
+   "twr": "119.480",
+   "gnd": "121.830",
+   "dep": "120.205",
+   "app": "120.205",
+   "atis": "124.580"
+  },
+  "overgang": 6000,
+  "verkeer": [
+   [
+    "RYR",
+    30
+   ],
+   [
+    "TRA",
+    14
+   ],
+   [
+    "CND",
+    8
+   ],
+   [
+    "WZZ",
+    6
+   ],
+   [
+    "THY",
+    2,
+    [
+     "A21N"
+    ]
+   ],
+   [
+    "QTR",
+    5,
+    [
+     "B77L"
+    ]
+   ],
+   [
+    "ETH",
+    2,
+    [
+     "B77L"
+    ]
+   ],
+   [
+    "SVA",
+    3,
+    [
+     "B77L"
+    ]
+   ],
+   [
+    "UBT",
+    5
+   ],
+   [
+    "NJE",
+    5
+   ]
+  ],
+  "alleenStart": [],
+  "alleenLanding": [],
+  "combinaties": [
+   {
+    "landing": [
+     "21"
+    ],
+    "start": [
+     "21"
+    ]
+   },
+   {
+    "landing": [
+     "03"
+    ],
+    "start": [
+     "03"
+    ]
+   }
+  ]
+ }
+}

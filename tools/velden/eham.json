@@ -1,22 +1,126 @@
 {
-  "naam": "Amsterdam Schiphol", "roep": "Schiphol", "regio": "eu",
-  "vast": {
-    "freq": {"twr": "118.105", "gnd": "121.805", "dep": "121.205", "app": "119.055", "atis": "132.980"},
-    "overgang": 3000,
-    "zelfOver": true,
-    "alleenStart": ["36L", "18L"], "alleenLanding": ["18R", "36R"],
-    "combinaties": [
-      {"landing": ["06", "36R"], "start": ["36L", "36C"]},
-      {"landing": ["18R", "18C"], "start": ["24", "18L"]},
-      {"landing": ["06", "36R"], "start": ["09", "36L"]},
-      {"landing": ["27", "18R"], "start": ["24", "18L"]},
-      {"landing": ["24", "18R"], "start": ["18L", "24"]},
-      {"landing": ["09", "06"], "start": ["09", "36L"]},
-      {"landing": ["27"], "start": ["24"]},
-      {"landing": ["18R"], "start": ["18L"]},
-      {"landing": ["36R"], "start": ["36L"]},
-      {"landing": ["22"], "start": ["24"]},
-      {"landing": ["04"], "start": ["09"]}
+ "naam": "Amsterdam Schiphol",
+ "roep": "Schiphol",
+ "regio": "eu",
+ "vast": {
+  "freq": {
+   "twr": "118.105",
+   "gnd": "121.805",
+   "dep": "121.205",
+   "app": "119.055",
+   "atis": "132.980"
+  },
+  "overgang": 3000,
+  "alleenStart": [
+   "36L",
+   "18L"
+  ],
+  "alleenLanding": [
+   "18R",
+   "36R"
+  ],
+  "combinaties": [
+   {
+    "landing": [
+     "06",
+     "36R"
+    ],
+    "start": [
+     "36L",
+     "36C"
     ]
-  }
+   },
+   {
+    "landing": [
+     "18R",
+     "18C"
+    ],
+    "start": [
+     "24",
+     "18L"
+    ]
+   },
+   {
+    "landing": [
+     "06",
+     "36R"
+    ],
+    "start": [
+     "09",
+     "36L"
+    ]
+   },
+   {
+    "landing": [
+     "27",
+     "18R"
+    ],
+    "start": [
+     "24",
+     "18L"
+    ]
+   },
+   {
+    "landing": [
+     "24",
+     "18R"
+    ],
+    "start": [
+     "18L",
+     "24"
+    ]
+   },
+   {
+    "landing": [
+     "09",
+     "06"
+    ],
+    "start": [
+     "09",
+     "36L"
+    ]
+   },
+   {
+    "landing": [
+     "27"
+    ],
+    "start": [
+     "24"
+    ]
+   },
+   {
+    "landing": [
+     "18R"
+    ],
+    "start": [
+     "18L"
+    ]
+   },
+   {
+    "landing": [
+     "36R"
+    ],
+    "start": [
+     "36L"
+    ]
+   },
+   {
+    "landing": [
+     "22"
+    ],
+    "start": [
+     "24"
+    ]
+   },
+   {
+    "landing": [
+     "04"
+    ],
+    "start": [
+     "09"
+    ]
+   }
+  ],
+  "deel": "EU"
+ }
 }
