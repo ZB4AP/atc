@@ -135,9 +135,9 @@ export class Uitzicht {
   /* De torencabine om de speler heen: stijlen tussen de ramen, plafond en een lessenaar */
   #cabine() {
     const g = this.cabine = new T.Group(), m = new T.MeshBasicMaterial({ color: 0x141a20 }), licht = new T.MeshBasicMaterial({ color: 0x232c35 }); g.position.copy(this.toren);
-    for (let k = 0; k < 10; k++) { const a = (k + .5) / 10 * 2 * Math.PI, o = new T.Mesh(new T.BoxGeometry(.13, 4.2, .2), m); o.position.set(Math.sin(a) * 5, .3, Math.cos(a) * 5); o.rotation.y = a; o.rotation.order = 'YXZ'; o.rotation.x = -.16; g.add(o); }
+    for (let k = 0; k < 10; k++) { const a = (k + .5) / 10 * 2 * Math.PI, o = new T.Mesh(new T.BoxGeometry(.15, 6.4, .22), m); o.position.set(Math.sin(a) * 5.15, 1.3, Math.cos(a) * 5.15); o.rotation.order = 'YXZ'; o.rotation.y = a; o.rotation.x = .2; g.add(o); }
     const rand = (r0, r1, h, y, mat) => { const o = new T.Mesh(new T.CylinderGeometry(r0, r1, h, 10, 1, true, Math.PI / 10), mat); o.material.side = T.DoubleSide; o.position.y = y; g.add(o); };
-    rand(5.35, 5.3, .5, 2.35, m); rand(4.75, 4.7, .16, -1.45, licht); rand(4.72, 4.4, 1.1, -2.05, m);
+    rand(5.42, 5.36, .24, 1.75, m); rand(5.9, 5.75, .7, 4.1, m); rand(4.75, 4.7, .16, -1.45, licht); rand(4.72, 4.4, 1.1, -2.05, m);
     const blad = new T.Mesh(new T.CylinderGeometry(4.75, 4.75, .04, 10, 1, false, Math.PI / 10), licht); blad.position.y = -1.56; g.add(blad); this.scene.add(g);
   }
   /* Lampen langs de banen en de taxibanen */

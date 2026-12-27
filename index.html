@@ -104,9 +104,12 @@
   <div id="strippen" data-t-label="strippen" hidden></div>
   <div id="kaart" data-t-label="grondradar" hidden>
     <canvas id="radar"></canvas>
-    <div class="hoek"><button type="button" id="zoomin" data-t-title="inzoomen">+</button><button type="button" id="zoomuit" data-t-title="uitzoomen">−</button><button type="button" id="zoomveld" data-t-title="helVeld">▣</button><button type="button" id="zoomlucht" data-t-title="metLucht">◎</button></div>
+    <div id="inzet"><canvas id="lucht"></canvas></div>
+    <div class="hoek"><button type="button" id="zoomin" data-t-title="inzoomen">+</button><button type="button" id="zoomuit" data-t-title="uitzoomen">−</button><button type="button" id="zoomveld" data-t-title="helVeld">▣</button></div>
   </div>
   <div id="radio" data-t-label="radio" aria-live="polite" hidden><p class="leeg" data-t="radioLeeg"></p></div>
+  <div id="lijst" hidden></div>
+  <div id="banenpaneel" hidden><canvas id="banenbeeld"></canvas></div>
   <div id="weer" hidden><code id="metar"></code><dl id="windbanen"></dl></div>
 
   <footer id="balk">

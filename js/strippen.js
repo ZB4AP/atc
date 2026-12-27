@@ -1,4 +1,4 @@
-/* Strippen: per vlucht een strip, in bakken per fase. Blauw is vertrek, geel is aankomst. */
+/* Strippen: per vlucht een strip, in bakken per fase. Lila is vertrek, roze is aankomst, zoals op het scherm in de toren. */
 import { NM } from './veld.js';
 import { t } from './taal.js';
 
@@ -17,7 +17,7 @@ function strip(v, sim, gekozen) {
   const merk = v.vrij.landen ? 'LAND' : v.vrij.start ? 'T/O' : v.vrij.oplijnen ? 'LUAW' : '';
   return `<button type="button" class="strip ${v.soort}${v.opFreq ? '' : ' stil'}${v.roept ? ' roept' : ''}${v.id === gekozen ? ' gekozen' : ''}" data-id="${v.id}">
     <span class="id">${v.id}</span><span>${v.type}${v.zog === 'H' ? ' H' : ''}</span><span class="baan">${v.baan ?? ''}</span>
-    <span class="onder"><span>${v.soort === 'V' ? v.sid || v.gate : t('gate', { g: v.gate ?? '?' })}</span><span>${stand}${wacht > 45 ? ` ${Math.floor(wacht / 60)}:${String(wacht % 60).padStart(2, '0')}` : ''}</span>${merk ? `<span class="merk">${merk}</span>` : v.roept ? `<span class="merk wacht">${t('roept')}</span>` : ''}</span></button>`;
+    <span class="onder"><span>${v.soort === 'V' ? v.sid || v.gate : t('gate', { g: v.gate ?? '?' })}</span><span>${stand}${wacht > 45 ? ` ${Math.floor(wacht / 60)}:${String(wacht % 60).padStart(2, '0')}` : ''}</span>${merk ? `<span class="merk">${merk}</span>` : v.roept ? '<span class="merk wacht">CALL</span>' : ''}</span></button>`;
 }
 
 export function tekenStrippen(el, sim, gekozen) {
@@ -27,5 +27,6 @@ export function tekenStrippen(el, sim, gekozen) {
     if (!l.length && naam !== 'b_nadering' && naam !== 'b_baan') continue;
     html += `<div class="bak"><h2>${t(naam)}<span>${l.length}</span></h2>${l.map(v => strip(v, sim, gekozen)).join('')}</div>`;
   }
+  html = `<div class="bord">${html}</div>`;
   if (el.dataset.html !== html) { const top = el.scrollTop; el.innerHTML = html; el.dataset.html = html; el.scrollTop = top; }
 }

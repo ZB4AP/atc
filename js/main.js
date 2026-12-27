@@ -1,12 +1,13 @@
 /* Startscherm en werkplek: knoopt de simulatie aan de schermdelen. */
 import { Veld, NM } from './veld.js';
 import { Sim } from './sim.js';
-import { leesMetar, maakMetar, kiesCombinatie, windOpBaan, atisLetter } from './weer.js';
+import { leesMetar, maakMetar, kiesCombinatie, openBanen, windOpBaan, atisLetter } from './weer.js';
 import { vertaal } from './vertaler.js';
 import { atcZin, roep } from './tekst.js';
 import { t, tm, zetTaal, welkeTaal, vulPagina } from './taal.js';
 import { NIVEAU } from './niveaus.js';
 import { Uitzicht } from './uitzicht.js';
+import { tekenLijst, tekenBanen } from './schermen.js';
 import { Vensters } from './vensters.js';
 import { Grondradar } from './grondradar.js';
 import { tekenStrippen } from './strippen.js';
@@ -18,7 +19,7 @@ const $ = s => document.querySelector(s);
 const bewaar = { lees: (k, anders) => { try { return JSON.parse(localStorage.getItem('atc-' + k)) ?? anders; } catch { return anders; } }, zet: (k, w) => { try { localStorage.setItem('atc-' + k, JSON.stringify(w)); } catch { /* geen opslag */ } } };
 const haal = async f => (await fetch(f)).json();
 
-let veld, maatschappijen, sim, uitzicht, vensters, radar, radio, spraak, gekozen = null, pauze = false, snel = 1, vorige = 0, rest = 0, meldingTot = 0;
+let veld, maatschappijen, sim, uitzicht, vensters, radar, lucht, radio, spraak, gekozen = null, pauze = false, snel = 1, vorige = 0, rest = 0, meldingTot = 0;
 
 /* ── bewaarde diensten: nu in de browser, later bij het account ── */
 const saves = { lees: () => bewaar.lees('saves', []), zet(s) { bewaar.zet('saves', [s, ...this.lees().filter(q => q.id !== s.id)].slice(0, 8)); }, wis(id) { bewaar.zet('saves', this.lees().filter(q => q.id !== id)); } };
@@ -84,9 +85,11 @@ function beginTijd(keus) { const d = new Date(); if (keus !== 'nu') d.setUTCHour
 async function begin(keus) {
   const regel = NIVEAU[keus.niveau] ?? NIVEAU.beginner, { metar, verzonnen } = await metarVoor(keus.weer, keus.metar ?? ''), weer = leesMetar(metar);
   let combinatie = kiesCombinatie(veld.combinaties, weer.wind, b => veld.kop(b).koers);
+  const begint = beginTijd(keus.tijd);
+  combinatie = openBanen(combinatie, +keus.aankomst, +keus.vertrek, (begint.getUTCHours() + Math.round(veld.pos[1] / 15) + 24) % 24);
   if (regel.eenBaan) combinatie = { landing: combinatie.landing.slice(0, 1), start: combinatie.start.slice(0, 1) };
   zetRadio();
-  sim = new Sim({ veld, maatschappijen, weer, combinatie, regel, perUurA: +keus.aankomst, perUurV: +keus.vertrek, begin: beginTijd(keus.tijd), ...haken });
+  sim = new Sim({ veld, maatschappijen, weer, combinatie, regel, perUurA: +keus.aankomst, perUurV: +keus.vertrek, begin: begint, ...haken });
   // Meteen iets te doen: vertrekkers al onderweg en een aankomer op de eindnadering
   if (+keus.vertrek) { sim.vertrek(.8); if (!regel.eenBaan) sim.vertrek(.55); }
   if (+keus.aankomst) sim.aankomst(combinatie.landing[0], 10 * NM);
@@ -111,13 +114,15 @@ function speel(eersteRegel) {
   uitzicht = new Uitzicht($('#uitzicht'), veld); uitzicht.onKies = v => kies(v.id); uitzicht.zetWeer(weer, sim.klok); uitzicht.parkeer(sim.geparkeerd); uitzicht.kijkNaar(combinatie.landing[0]);
   $('#camera').innerHTML = uitzicht.cameras(combinatie.landing, combinatie.start).map(([id, naam]) => `<option value="${id}">${naam}</option>`).join(''); $('#camera').onchange = e => { uitzicht.kies(e.target.value); e.target.blur(); };
   // De eigen indeling, los voor de eenvoudige en de volledige werkplek
-  const soort = 'indeling-' + (regel.metar ? 'vol' : 'eenvoudig');
+  const soort = 'indeling2-' + (regel.metar ? 'vol' : 'eenvoudig');
   vensters = new Vensters($('#vlak'), [
-    { id: 'strips', el: $('#strippen'), titel: t('strippen'), kort: 'Strips', std: [.008, .012, .2, .72], open: true }, { id: 'radar', el: $('#kaart'), titel: t('grondradar'), kort: 'Ground', std: [.662, .012, .33, .5], open: true },
-    { id: 'radio', el: $('#radio'), titel: t('radio'), kort: 'Radio', std: [.662, .53, .33, regel.metar ? .24 : .3], open: true }, { id: 'weer', el: $('#weer'), titel: t('weerAtis'), kort: 'Weather', std: [.662, .785, .33, .2], open: regel.metar }
+    { id: 'strips', el: $('#strippen'), titel: t('strippen'), kort: 'Strips', std: regel.metar ? [.008, .6, .44, .39] : [.008, .55, .4, .44], open: true }, { id: 'radar', el: $('#kaart'), titel: t('grondradar'), kort: 'Ground', std: regel.metar ? [.6, .012, .392, .5] : [.62, .012, .372, .5], open: true },
+    { id: 'radio', el: $('#radio'), titel: t('radio'), kort: 'Radio', std: regel.metar ? [.455, .72, .3, .27] : [.62, .53, .372, .3], open: true }, { id: 'weer', el: $('#weer'), titel: t('weerAtis'), kort: 'Weather', std: [.3, .012, .29, .22], open: false },
+    { id: 'lijst', el: $('#lijst'), titel: t('lijst'), kort: 'List', std: [.008, .012, .28, .5], open: regel.metar }, { id: 'banen', el: $('#banenpaneel'), titel: t('banenpaneel'), kort: 'Runways', std: [.762, .53, .23, .46], open: regel.metar }
   ], bewaar.lees(soort, null), s => { bewaar.zet(soort, s); vensterKnoppen(); });
   vensterKnoppen(); $('#vensterknoppen').onclick = e => { const k = e.target.closest('[data-v]'); if (k) vensters.toon(k.dataset.v); }; $('#indeling').hidden = false; $('#indeling').onclick = () => { vensters.herstel(); $('#toetsen').close(); };
-  radar = new Grondradar($('#radar'), veld); Object.assign(radar, { landing: combinatie.landing, start: combinatie.start, onKies: v => kies(v?.id ?? null) }); radar.metLucht();
+  radar = new Grondradar($('#radar'), veld, { soort: 'grond' }); lucht = new Grondradar($('#lucht'), veld, { soort: 'lucht' }); for (const q of [radar, lucht]) Object.assign(q, { landing: combinatie.landing, start: combinatie.start, onKies: v => kies(v?.id ?? null) });
+  radar.heelVeld(); lucht.metLucht(); $('#lijst').onclick = e => { const r = e.target.closest('[data-id]'); if (r) kies(r.dataset.id); };
   spraak.warm(); bedien(); vorige = performance.now(); requestAnimationFrame(beeld); radio.systeem(eersteRegel, sim.klok);
   setInterval(() => { if (!pauze) slaOp(); }, 10000); addEventListener('pagehide', slaOp);
 }
@@ -129,10 +134,11 @@ function beeld(nu) {
   const dt = Math.min(.25, (nu - vorige) / 1000); vorige = nu;
   if (!pauze) { rest += dt * snel; let n = 0; while (rest >= .25 && n++ < 40) { sim.stap(.25); rest -= .25; } }
   uitzicht.gekozen = gekozen; uitzicht.teken(sim.vluchten);
-  if (vensters.isOpen('radar')) { radar.gekozen = gekozen; radar.teken(sim.vluchten, new Set(sim.vluchten.filter(v => v.opBaan != null).map(v => v.opBaan))); }
+  const bezet = new Set(sim.vluchten.filter(v => v.opBaan != null).map(v => v.opBaan));
+  if (vensters.isOpen('radar')) for (const q of [radar, lucht]) { q.gekozen = gekozen; q.teken(sim.vluchten, bezet); }
   if (nu - (beeld.traag ?? 0) > 250) {
     beeld.traag = nu;
-    tekenStrippen($('#strippen'), sim, gekozen); tekenBalk($('#gekozen'), $('#knoppen'), $('#tip'), sim.vlucht(gekozen), sim);
+    tekenStrippen($('#strippen'), sim, gekozen); if (vensters.isOpen('lijst')) tekenLijst($('#lijst'), sim); if (vensters.isOpen('banen')) tekenBanen($('#banenbeeld'), veld, sim, bezet); tekenBalk($('#gekozen'), $('#knoppen'), $('#tip'), sim.vlucht(gekozen), sim);
     $('#klok').textContent = sim.klok.toISOString().slice(11, 19) + ' UTC'; $('#score').textContent = sim.score;
     if (nu - (beeld.weer ?? 0) > 20000) { beeld.weer = nu; uitzicht.zetWeer(sim.weer, sim.klok); }
     if (meldingTot && nu > meldingTot) { $('#melding').hidden = true; meldingTot = 0; }
@@ -200,7 +206,7 @@ function bedien() {
   $('#snelheid').onclick = e => { snel = snel === 1 ? 2 : snel === 2 ? 4 : 1; e.target.textContent = snel + '×'; };
   $('#geluid').onclick = e => { radio.aan = !radio.aan; e.target.setAttribute('aria-pressed', radio.aan); bewaar.zet('geluid', radio.aan); if (!radio.aan) radio.stil(); };
   $('#geluid').setAttribute('aria-pressed', radio.aan);
-  $('#zoomin').onclick = () => radar.zoom(1.4); $('#zoomuit').onclick = () => radar.zoom(1 / 1.4); $('#zoomveld').onclick = () => radar.heelVeld(); $('#zoomlucht').onclick = () => radar.metLucht();
+  $('#zoomin').onclick = () => radar.zoom(1.4); $('#zoomuit').onclick = () => radar.zoom(1 / 1.4); $('#zoomveld').onclick = () => radar.heelVeld();
   $('#hulp').onclick = openInstellingen;
   $('#einde').onclick = () => {
     if (!pauze) wissel(); const per = new Map(); for (const r of sim.regels) { const q = per.get(r.tekst) ?? [0, 0]; q[0]++; q[1] += r.p; per.set(r.tekst, q); }

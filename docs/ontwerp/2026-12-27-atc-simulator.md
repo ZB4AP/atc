@@ -126,3 +126,14 @@ Elke stap is speelbaar en staat op de site:
 - Het spraakmodel en de echte microfoon kan ik in mijn werkomgeving niet testen. De vertaler test ik met tekst; de herkenning zelf test Damian in de browser.
 - Het spraakmodel moet één keer op de server komen te staan (een script haalt het op).
 - Azure-sleutel voor de stemmen, en later Apple- en Windows-ondertekening voor het programma, regelt Damian.
+
+## Aanvullingen van 27 december 2026
+
+- **Taal:** het hele spel is Engels. Alleen het menu en de instellingen kunnen ook in het Nederlands.
+- **Niveaus:** Beginner, Geoefend, Professional en Geavanceerd. De eerste twee blijven eenvoudig. Aankomsten en vertrekken per uur zijn apart in te stellen.
+- **Menu na het inloggen:** bewaarde diensten om mee verder te gaan, of een nieuw spel: alleen of samen.
+- **Werkplek:** de speler begint in de toren (of zijn andere werkplek) en opent schermen als vensters, die hij zelf plaatst en vergroot. De indeling wordt onthouden.
+- **Realisme:** schermen zo dicht mogelijk bij de echte systemen op Schiphol: groene grondradar met inzet, lila strippenbord, grijze lijst met gele tekst, oranje banenpaneel. Geen logo's van LVNL. De radarwerkplek volgt een echte ATC-console.
+- **Roepnamen:** op het scherm KLM94X; alleen de stem spreekt het voluit uit.
+- **Spreektoets:** Ctrl links of rechts.
+- **Accounts:** in MySQL of MariaDB, met goedkeuring door de beheerder.

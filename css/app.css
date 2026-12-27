@@ -108,6 +108,28 @@ legend{padding:0;margin-bottom:8px;font-weight:700}
 #kaart .hoek{position:absolute;right:10px;top:10px;display:flex;gap:4px}
 #kaart .hoek button{width:32px;height:32px;border:1px solid var(--rand);border-radius:var(--r);background:var(--paneel);font:700 16px var(--mono)}
 #kaart .hoek button:hover{background:var(--verhoogd)}
+/* Strippenbord: lila scherm met kolommen, naar de elektronische strippen in de toren */
+#strippen{background:#433d4d;padding:6px}
+.bord{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:6px;align-items:stretch;min-height:100%}
+.bak{padding:0 5px 5px;background:#50495c;border-radius:2px}
+#strippen .bak h2{margin:0 -5px 5px;padding:4px 8px;background:#8d83a0;color:#17131d;border-radius:2px 2px 0 0}
+#strippen .strip{border:1px solid #2b2633;border-left:6px solid var(--band);background:var(--vel);color:#1a1620}
+.strip.V{--vel:#d5d3e8;--band:#6e74c4}.strip.A{--vel:#f0c5cd;--band:#c2566d}
+#strippen .strip .baan{color:#1a1620}#strippen .strip .onder{color:#463f50}
+#strippen .strip.gekozen{outline:2px solid #fff;background:#fff}#strippen .strip.stil{opacity:.55}
+.strip .onder span{white-space:nowrap}#strippen .strip .onder{gap:7px;overflow:hidden}.strip .onder .merk{background:#1f8a4c;color:#fff}.strip .onder .merk.wacht{background:#e07b00;color:#fff}
+#kaart{background:#3cc95a}
+#inzet{position:absolute;left:0;bottom:0;width:36%;height:46%;border:solid #14181a;border-width:2px 2px 0 0;background:#4f4a49}
+/* Verkeerslijst: grijs met gele tekst */
+#lijst{display:flex;flex-direction:column;background:#544e4d;color:#ffe14d;font:13px/1.35 var(--mono);overflow:hidden}
+.venster>#lijst[hidden],.venster>#banenpaneel[hidden]{display:none}
+#lijst header{display:flex;height:auto;justify-content:space-between;align-items:flex-start;padding:4px 8px;background:linear-gradient(#2f9d48,#2f9d48) 0 0/100% 100%;color:#fff;cursor:default;font-size:13px}
+#lijst header b{flex:none;font-size:16px}#lijst pre{font:12px/1.25 var(--mono);color:#ffe14d;background:#544e4d;padding:3px 8px}
+#lijst>div{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-top:1px solid #8e8785;min-height:0;overflow:auto}
+#lijst section{padding:4px 7px;box-shadow:0 0 0 .5px #8e8785}#lijst h3{font:700 13px var(--mono);color:#cfc8c4}#lijst ul{list-style:none;padding:0;white-space:pre}
+#lijst li{cursor:pointer}#lijst li:hover{background:#6b6462}#lijst li.roept{color:#fff}
+#banenpaneel{position:relative;background:#2a1f17}#banenpaneel canvas{position:absolute;inset:0;width:100%;height:100%}
+
 #melding{position:absolute;z-index:9999;left:50%;top:12px;transform:translateX(-50%);max-width:70%;padding:8px 14px;border-radius:var(--r);background:var(--conflict);color:#2a0606;font-weight:700}
 
 #radio{overflow:auto;padding:8px 12px;font-size:14px}

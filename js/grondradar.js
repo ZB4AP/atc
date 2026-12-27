@@ -1,12 +1,17 @@
 /* Grondradar: tekent het veld, de nadering en de vliegtuigen op een canvas. Slepen verschuift, het wiel zoomt. */
 import { NM } from './veld.js';
 
-const K = { grond: '#1b2530', taxi: '#586673', platform: '#3b4855', baan: '#0d1217', streep: '#cfd8e0', dof: '#7f909f', tekst: '#e6edf3',
-  V: '#7cc0ff', A: '#f4cf6b', vrij: '#6fdc9c', letop: '#ffb454', conflict: '#ff6b6b' };
+const BASIS = { streep: '#cfd8e0', tekst: '#ffffff', V: '#7cc0ff', A: '#f4cf6b', vrij: '#6fdc9c', letop: '#ffb454', conflict: '#ff6b6b', doos: 'rgba(16,23,30,.82)' };
+/* Kleuren naar de schermen in de toren van Schiphol: grond is het groene scherm, lucht het grijze naderingsbeeld in de hoek */
+const KLEUREN = {
+  menu: { ...BASIS, grond: '#1b2530', taxi: '#586673', platform: '#3b4855', baan: '#0d1217', dof: '#7f909f', bezet: '#3a2226' },
+  grond: { ...BASIS, grond: '#3cc95a', taxi: '#4a4e50', platform: '#6a6e6e', baan: '#1d1f21', dof: '#0b2c13', bezet: '#8d1f1f', V: '#e4f2ff', A: '#ffe14d', naamDoos: true, doos: 'rgba(28,31,33,.88)', rand: '#14181a' },
+  lucht: { ...BASIS, grond: '#4f4a49', taxi: '#7d7674', platform: '#625c5a', baan: '#c9c2bd', dof: '#a39b97', bezet: '#ff6b6b', V: '#cfe3f5', A: '#ffe14d', doos: 'rgba(60,55,54,.8)' }
+};
 
 export class Grondradar {
-  constructor(canvas, veld, { vast = false } = {}) {
-    Object.assign(this, { canvas, veld, vast, c: canvas.getContext('2d'), cx: 0, cy: 0, s: .05, gekozen: null, onKies: () => {}, landing: [], start: [] });
+  constructor(canvas, veld, { vast = false, soort = 'menu' } = {}) {
+    Object.assign(this, { canvas, veld, vast, soort, K: KLEUREN[soort], c: canvas.getContext('2d'), cx: 0, cy: 0, s: .05, gekozen: null, onKies: () => {}, landing: [], start: [] });
     const xs = veld.punten.map(p => p[0]), ys = veld.punten.map(p => p[1]);
     this.kader = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     new ResizeObserver(() => this.#maat()).observe(canvas); this.#maat(); this.heelVeld();
@@ -15,12 +20,14 @@ export class Grondradar {
 
   #maat() { const r = this.canvas.getBoundingClientRect(), d = devicePixelRatio || 1; this.b = r.width; this.h = r.height; this.canvas.width = Math.max(1, r.width * d); this.canvas.height = Math.max(1, r.height * d); this.c.setTransform(d, 0, 0, d, 0, 0); if (!this.gezet) this.heelVeld(false); }
   #pas(x0, y0, x1, y1, rand = 40) { if (!this.b) return; this.cx = (x0 + x1) / 2; this.cy = (y0 + y1) / 2; this.s = Math.min((this.b - rand * 2) / (x1 - x0), (this.h - rand * 2) / (y1 - y0)); }
-  heelVeld(zelf = true) { this.#pas(...this.kader); this.gezet = zelf && !!this.b; }
+  heelVeld(zelf = true) {
+    let [x0, y0, x1, y1] = this.kader; if (this.soort === 'grond') { x0 -= (x1 - x0) * .12; y0 -= (y1 - y0) * .1; } // links onder ligt de inzet
+    this.#pas(x0, y0, x1, y1); this.gezet = zelf && !!this.b; }
   /** Veld met de eindnadering van de landingsbanen in beeld. */
   metLucht() {
     let [x0, y0, x1, y1] = this.kader;
     for (const b of this.landing) { const k = this.veld.kop(b), x = k.drempel[0] - k.dx * 11 * NM, y = k.drempel[1] - k.dy * 11 * NM; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    this.#pas(x0, y0, x1, y1, 60); this.gezet = true;
+    this.#pas(x0, y0, x1, y1, this.soort === 'lucht' ? 14 : 60); this.gezet = true;
   }
   zoom(f, px = this.b / 2, py = this.h / 2) {
     const [wx, wy] = this.wereld(px, py); this.s = Math.max(.004, Math.min(4, this.s * f));
@@ -43,7 +50,7 @@ export class Grondradar {
   }
 
   teken(vluchten = [], bezet = new Set()) {
-    const { c, veld, s } = this; this.vluchten = vluchten;
+    const { c, veld, s, K } = this; this.vluchten = vluchten;
     c.fillStyle = K.grond; c.fillRect(0, 0, this.b, this.h);
     c.lineCap = 'round'; c.lineJoin = 'round';
 
@@ -51,8 +58,9 @@ export class Grondradar {
     const pad = (kies, kleur, breed) => { c.beginPath(); for (const [u, v, , push] of veld.lijnen) { if (!kies(u, v, push)) continue; const [x0, y0] = this.scherm(veld.punten[u][0], veld.punten[u][1]), [x1, y1] = this.scherm(veld.punten[v][0], veld.punten[v][1]); c.moveTo(x0, y0); c.lineTo(x1, y1); } c.strokeStyle = kleur; c.lineWidth = breed; c.stroke(); };
     const opBaan = (u, v) => veld.punten[u][2] && veld.punten[v][2];
     pad((u, v, push) => push && !opBaan(u, v), K.platform, Math.max(1, 16 * s));
-    pad((u, v, push) => !push && !opBaan(u, v), K.taxi, Math.max(1.5, 23 * s));
+    pad((u, v, push) => !push && !opBaan(u, v), K.taxi, Math.max(this.soort === 'lucht' ? .7 : 1.5, 23 * s));
 
+    if (this.soort !== 'grond' || s < .03)
     // Eindnadering van de landingsbanen, met een streepje per mijl
     c.strokeStyle = K.dof; c.fillStyle = K.dof; c.lineWidth = 1; c.font = '11px "B612 Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const b of this.landing) {
@@ -68,14 +76,14 @@ export class Grondradar {
     // Banen
     for (const [i, b] of veld.banen.entries()) {
       const [x0, y0] = this.scherm(...b.pa), [x1, y1] = this.scherm(...b.pb), w = Math.max(3.5, b.breedte * 1.2 * s);
-      c.lineCap = 'butt'; c.strokeStyle = bezet.has(i) ? '#3a2226' : K.baan; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      c.lineCap = 'butt'; c.strokeStyle = bezet.has(i) ? K.bezet : K.baan; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
       c.beginPath();
-      if (w > 9) { c.strokeStyle = K.streep; c.setLineDash([w * .9, w * .9]); c.lineWidth = Math.max(1, w * .06); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]); }
+      if (w > 9) { c.strokeStyle = '#cfd8e0'; c.setLineDash([w * .9, w * .9]); c.lineWidth = Math.max(1, w * .06); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]); }
       c.lineCap = 'round';
       for (const naam of [b.a, b.b]) {
         const k = veld.kop(naam), [x, y] = this.scherm(k.drempel[0] - k.dx * 190 - k.dx * 9 / s, k.drempel[1] - k.dy * 190 - k.dy * 9 / s);
         const land = this.landing.includes(naam), st = this.start.includes(naam);
-        c.font = `700 ${land || st ? 14 : 12}px "B612 Mono", monospace`; c.fillStyle = land && st ? K.vrij : land ? K.A : st ? K.V : K.dof; c.fillText(naam, x, y);
+        c.font = `700 ${land || st ? 14 : 12}px "B612 Mono", monospace`; c.fillStyle = land && st ? K.vrij : land ? K.A : st ? K.V : K.dof; if (K.naamDoos && (land || st)) { const b = c.measureText(naam).width + 8, f = c.fillStyle; c.fillStyle = K.doos; c.fillRect(x - b / 2, y - 9, b, 18); c.fillStyle = f; } if (this.soort !== 'lucht' || land || st) c.fillText(naam, x, y);
       }
     }
 
@@ -94,18 +102,21 @@ export class Grondradar {
     c.textAlign = 'left';
     for (const v of vluchten) {
       const [x, y] = this.scherm(v.x, v.y); if (x < -80 || x > this.b + 80 || y < -40 || y > this.h + 40) continue;
-      const kleur = K[v.soort], r = Math.max(6, (v.zog === 'H' ? 32 : 22) * s), h = v.koers * Math.PI / 180, gek = v.id === this.gekozen;
+      if (this.soort === 'lucht' && !v.hoogte) continue;
+      const kleur = K[v.soort], r = Math.max(this.soort === 'lucht' ? 4 : 6, (v.zog === 'H' ? 32 : 22) * s), h = v.koers * Math.PI / 180, gek = v.id === this.gekozen;
       c.globalAlpha = v.opFreq || gek ? 1 : .55;
       c.save(); c.translate(x, y); c.rotate(h); c.beginPath(); c.moveTo(0, -r * 1.25); c.lineTo(r * .8, r); c.lineTo(0, r * .55); c.lineTo(-r * .8, r); c.closePath();
-      c.fillStyle = kleur; c.fill(); c.restore();
+      c.fillStyle = kleur; if (K.rand) { c.strokeStyle = K.rand; c.lineWidth = 2; c.stroke(); } c.fill(); c.restore();
       if (gek) { c.strokeStyle = K.tekst; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, r + 7, 0, 7); c.stroke(); }
       if (v.roept) { c.strokeStyle = K.letop; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r + 11, 0, 7); c.stroke(); }
       // Label: op de grond alleen van dichtbij of als de vlucht op de frequentie zit
-      if (v.opFreq || gek || v.hoogte > 0 || s > .12) {
+      if (this.soort === 'lucht') { // klein beeld: alleen roepnaam en hoogte, en alleen wat vliegt
+        if (v.hoogte > 0) { c.font = '11px "B612 Mono", monospace'; c.fillStyle = gek ? K.tekst : kleur; const links = x > this.b * .6; c.textAlign = links ? 'right' : 'left'; c.fillText(v.id, x + (links ? -10 : 10), y - 6); c.fillText(String(Math.round(v.hoogte / 100)).padStart(3, '0'), x + (links ? -10 : 10), y + 6); c.textAlign = 'left'; }
+      } else if (v.opFreq || gek || v.hoogte > 0 || s > .12) {
         const regel2 = v.hoogte > 0 ? `${String(Math.round(v.hoogte / 100)).padStart(3, '0')} ${Math.round(v.snelheid / .5144)}` + (v.fase === 'nadering' ? ` ${(v.d / NM).toFixed(1)}` : '') : `${v.type} ${v.baan ?? ''}`;
         c.font = '700 12px "B612 Mono", monospace'; const lx = x + r + 10, ly = y - r - 12, br = Math.max(c.measureText(v.id).width, c.measureText(regel2).width) + 8;
         c.strokeStyle = kleur; c.lineWidth = 1; c.beginPath(); c.moveTo(x + r * .6, y - r * .6); c.lineTo(lx, ly + 14); c.stroke();
-        c.fillStyle = 'rgba(16,23,30,.82)'; c.fillRect(lx - 3, ly - 9, br, 30);
+        c.fillStyle = K.doos; c.fillRect(lx - 3, ly - 9, br, 30);
         c.fillStyle = gek ? K.tekst : kleur; c.fillText(v.id, lx + 1, ly); c.font = '11px "B612 Mono", monospace'; c.fillStyle = K.tekst; c.fillText(regel2, lx + 1, ly + 14);
       }
       c.globalAlpha = 1;

@@ -24,6 +24,7 @@ const T = {
   landingsbanen: ['Landing runways', 'Landingsbanen'], startbanen: ['Departure runways', 'Startbanen'],
   strippen: ['Flight strips', 'Strippen'], grondradar: ['Ground radar', 'Grondradar'], radio: ['Radio', 'Radio'],
   inzoomen: ['Zoom in', 'Inzoomen'], uitzoomen: ['Zoom out', 'Uitzoomen'], helVeld: ['Whole airport', 'Heel het veld'], metLucht: ['Airport and approach', 'Veld met nadering'],
+  lijst: ['Traffic list', 'Verkeerslijst'], banenpaneel: ['Runways', 'Banen'], l_arr: ['ARR {b}', 'ARR {b}'], l_dep: ['DEP {b}', 'DEP {b}'],
   uitzicht: ['View from the tower', 'Uitzicht uit de toren'], camera: ['View', 'Beeld'], indeling: ['Reset layout', 'Indeling herstellen'], indelingT: ['Put all windows back in their original place', 'Zet alle vensters terug op hun plek'], tijdstip: ['Time of day', 'Tijdstip'], d_dag: ['Day', 'Dag'], d_nu: ['Live', 'Actueel'], d_nacht: ['Night', 'Nacht'],
   radioLeeg: ['Nobody on your frequency yet. Aircraft call in by themselves.', 'Nog niemand op de frequentie. Vliegtuigen melden zich vanzelf.'],
   weerAtis: ['Weather and ATIS', 'Weer en ATIS'], verzonnen: [' (no live METAR, this weather is made up)', ' (geen actuele METAR, dit weer is verzonnen)'],

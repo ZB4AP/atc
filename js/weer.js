@@ -46,6 +46,15 @@ export function kiesCombinatie(combinaties, wind, koersVan) {
   return { ...combinaties[best], nr: best };
 }
 
+/**
+ * Hoeveel banen er open zijn, zoals LVNL het beschrijft: 's nachts (23 tot 6 uur) één voor landen en één voor starten,
+ * buiten de piek samen twee, in een piek drie: twee voor wat het drukst is.
+ */
+export function openBanen(c, perUurA, perUurV, uur) {
+  const piek = Math.max(perUurA, perUurV) >= 14 && uur >= 6 && uur < 23, landt = perUurA >= perUurV;
+  return { ...c, landing: c.landing.slice(0, piek && landt ? 2 : 1), start: c.start.slice(0, piek && (!landt || c.landing.length < 2) ? 2 : 1) };
+}
+
 /** Verzint een METAR als er geen actuele is. kans() geeft een getal van 0 tot 1. */
 export function maakMetar(icao, datum, kans = Math.random) {
   const p = n => String(n).padStart(2, '0'), richting = Math.round((180 + kans() * 150) / 10) * 10 % 360 || 360, kt = Math.round(4 + kans() * 14);

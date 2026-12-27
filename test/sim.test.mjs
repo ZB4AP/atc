@@ -6,7 +6,7 @@ import { Sim, reeks } from '../js/sim.js';
 import { schrijf, spreek } from '../js/tekst.js';
 import { NIVEAU } from '../js/niveaus.js';
 import { SLEUTELS, t as tekst, tm, zetTaal } from '../js/taal.js';
-import { leesMetar, kiesCombinatie, windOpBaan, maakMetar, atisLetter } from '../js/weer.js';
+import { openBanen, leesMetar, kiesCombinatie, windOpBaan, maakMetar, atisLetter } from '../js/weer.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/eham.json', import.meta.url))), maatschappijen = JSON.parse(readFileSync(new URL('../data/maatschappijen.json', import.meta.url)));
 const veld = new Veld(data);
@@ -136,4 +136,9 @@ test('bewaren en hervatten geeft precies hetzelfde vervolg', () => {
   const b = Sim.herstel(JSON.parse(JSON.stringify(a.bewaar())), { veld, maatschappijen, kans: reeks(12) }); a.kans = reeks(12);
   assert.equal(b.volgendVertrek, Infinity); loop(a, 300); loop(b, 300);
   assert.deepEqual(b.vluchten.map(v => [v.id, v.fase, Math.round(v.x), Math.round(v.y)]), a.vluchten.map(v => [v.id, v.fase, Math.round(v.x), Math.round(v.y)])); assert.equal(a.score, b.score);
+});
+
+test('aantal banen: nacht en daluren twee, piek drie', () => {
+  const c = { landing: ['06', '36R'], start: ['36L', '36C'] }, n = (...a) => { const o = openBanen(c, ...a); return `${o.landing.length}+${o.start.length}`; };
+  assert.equal(n(30, 30, 2), '1+1'); assert.equal(n(8, 8, 12), '1+1'); assert.equal(n(24, 14, 12), '2+1'); assert.equal(n(14, 24, 12), '1+2');
 });
