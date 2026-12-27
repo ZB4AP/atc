@@ -102,9 +102,9 @@ body.los{display:flex;height:100vh;background:var(--vloer);font:14px/1.5 var(--m
 #radio{overflow:auto;padding:0 11px 8px;scrollbar-width:thin;scrollbar-color:var(--rand) transparent}
 #radio p{padding:3px 0;color:#fff}#radio time{margin-right:8px;color:var(--dof)}#radio b{margin-right:8px}
 #radio .atc{color:var(--dof)}#radio .sys,#radio .leeg{color:var(--dof)}#radio .atc b{color:var(--dof)}
-#vlucht{padding:0 11px 6px;overflow:auto;font:14px/1.35 B612,sans-serif}#vlucht .leeg,#vlucht>p{color:var(--dof)}#vlucht h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;font:700 17px var(--mono)}#vlucht h3.V{color:var(--vertrek)}#vlucht h3.A{color:var(--aankomst)}#vlucht h3 span{font:14px B612,sans-serif;color:var(--tekst)}
+#vlucht{padding:0 11px 6px;overflow:hidden auto;font:14px/1.35 B612,sans-serif}#vlucht .leeg,#vlucht>p{color:var(--dof)}#vlucht h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;font:700 17px var(--mono)}#vlucht h3.V{color:var(--vertrek)}#vlucht h3.A{color:var(--aankomst)}#vlucht h3 span{font:14px B612,sans-serif;color:var(--tekst)}
 #vlucht .route{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin:4px 0}#vlucht .route i,#vlucht dt{font-style:normal;font-size:12px;color:var(--dof)}#vlucht .route i{display:block}#vlucht .route b{font-family:var(--mono);color:#fff;margin-right:7px}#vlucht small{font-size:12px;color:var(--dof)}
-#vlucht dl{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}#vlucht dl>div:first-child{grid-column:1/-1}#vlucht dl>div{display:flex;gap:8px;align-items:baseline}#vlucht dt{flex:none;min-width:56px}#vlucht dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vlucht dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px}#vlucht dl>div:first-child{grid-column:1/-1}#vlucht dl>div{display:flex;gap:8px;align-items:baseline}#vlucht dt{flex:none;min-width:52px}#vlucht dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #weer{padding:0 11px 8px;overflow:auto}#weer code{display:block;font:inherit;overflow-wrap:anywhere}#weer dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin-top:8px}#weer dt{color:var(--dof)}
 
 /* Strippen */
