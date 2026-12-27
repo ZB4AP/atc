@@ -1,0 +1,85 @@
+/* Teksten van het scherm. Het spel zelf is altijd Engels: t(). Alleen het menu en de instellingen kunnen ook in het Nederlands: tm().
+ * De zinnen op de radio staan in tekst.js. */
+const T = {
+  titel: ['ATC Simulator', 'ATC-simulator'],
+  intro: ['Run the traffic at a real airport. Talk to the pilots, or use the buttons.', 'Regel het verkeer op een echt vliegveld. Praat tegen de piloten, of gebruik de knoppen.'],
+  veld: ['Airport', 'Vliegveld'], positie: ['Position', 'Positie'], volgt: ['coming later', 'volgt later'],
+  banenN: ['{n} runways', '{n} banen'], towerUitleg: ['take-offs and landings', 'starten en landen'],
+  niveau: ['Level', 'Niveau'],
+  n_beginner: ['Beginner', 'Beginner'], n_beginner_u: ['One runway each, tips on what to do', 'Eén baan per soort, tips wat u doet'],
+  n_geoefend: ['Intermediate', 'Geoefend'], n_geoefend_u: ['More runways and crossings', 'Meer banen en kruisend verkeer'],
+  n_prof: ['Professional', 'Professional'], n_prof_u: ['METAR, wake turbulence, delays', 'METAR, zogturbulentie, vertraging'],
+  n_expert: ['Advanced', 'Geavanceerd'], n_expert_u: ['No buttons, readback errors', 'Zonder knoppen, foute readbacks'],
+  verkeer: ['Traffic per hour', 'Verkeer per uur'], aankomsten: ['Arrivals', 'Aankomsten'], vertrekken: ['Departures', 'Vertrekken'],
+  weer: ['Weather', 'Weer'], w_nu: ['Live', 'Actueel'], w_mooi: ['Calm', 'Rustig'], w_eigen: ['Your METAR', 'Eigen METAR'],
+  opgeslagen: ['Saved shifts', 'Bewaarde diensten'], geenSaves: ['No saved shifts yet. Start a new game below.', 'Nog geen bewaarde diensten. Begin hieronder een nieuw spel.'],
+  doorgaan: ['Continue', 'Verder'], wissen: ['Delete', 'Wissen'], wissenZeker: ['Delete?', 'Echt wissen?'], saveRegel: ['{niveau}, {min} min played, score {score}', '{niveau}, {min} min gespeeld, score {score}'],
+  nieuwSpel: ['New game', 'Nieuw spel'], single: ['Single player', 'Alleen spelen'], single_u: ['You run the position, the computer does the rest', 'U doet uw positie, de computer de rest'], multi: ['Multiplayer', 'Samen spelen'], multi_u: ['You on ground, a friend on tower. Coming later', 'U op ground, uw maatje op tower. Volgt later'],
+  terug: ['Back to menu', 'Terug naar menu'], opslaan: ['Save and exit to menu', 'Opslaan en naar menu'], afronden: ['Finish shift', 'Dienst afronden'],
+  hervat: ['Shift resumed as {roep} Tower.', 'Dienst hervat als {roep} Tower.'],
+  beginnen: ['Start shift', 'Dienst beginnen'],
+  voorbeeld: ['{veld}: {banen} runways, {gates} gates, {mij} airlines', '{veld}: {banen} banen, {gates} gates, {mij} maatschappijen'],
+  pauze: ['Pause', 'Pauze'], verder: ['Resume', 'Verder'], geluid: ['Sound', 'Geluid'], instellingen: ['Settings', 'Instellingen'], einde: ['End shift', 'Dienst beëindigen'],
+  klokT: ['Time in UTC', 'Tijd in UTC'], windT: ['Wind', 'Wind'], scoreT: ['Score for this shift', 'Score van deze dienst'], snelT: ['Speed of time', 'Snelheid van de tijd'], banenT: ['Runways in use', 'Banen in gebruik'],
+  landingsbanen: ['Landing runways', 'Landingsbanen'], startbanen: ['Departure runways', 'Startbanen'],
+  strippen: ['Flight strips', 'Strippen'], grondradar: ['Ground radar', 'Grondradar'], radio: ['Radio', 'Radio'],
+  inzoomen: ['Zoom in', 'Inzoomen'], uitzoomen: ['Zoom out', 'Uitzoomen'], helVeld: ['Whole airport', 'Heel het veld'], metLucht: ['Airport and approach', 'Veld met nadering'],
+  uitzicht: ['View from the tower', 'Uitzicht uit de toren'], camera: ['View', 'Beeld'], indeling: ['Reset layout', 'Indeling herstellen'], indelingT: ['Put all windows back in their original place', 'Zet alle vensters terug op hun plek'], tijdstip: ['Time of day', 'Tijdstip'], d_dag: ['Day', 'Dag'], d_nu: ['Live', 'Actueel'], d_nacht: ['Night', 'Nacht'],
+  radioLeeg: ['Nobody on your frequency yet. Aircraft call in by themselves.', 'Nog niemand op de frequentie. Vliegtuigen melden zich vanzelf.'],
+  weerAtis: ['Weather and ATIS', 'Weer en ATIS'], verzonnen: [' (no live METAR, this weather is made up)', ' (geen actuele METAR, dit weer is verzonnen)'],
+  baan: ['Runway {b}', 'Baan {b}'], tegen: ['headwind {n}', 'tegen {n}'], rug: ['tailwind {n}', 'rug {n}'], dwars: ['crosswind {n} kt', 'dwars {n} kt'],
+  geenKeuze: ['No flight selected', 'Geen vlucht gekozen'], kiesUitleg: ['Click a strip or an aircraft', 'Klik op een strip of een vliegtuig'],
+  vluchtV: ['{roep}, {type}, departing runway {baan}', '{roep}, {type}, vertrek baan {baan}'], vluchtA: ['{roep}, {type}, landing runway {baan}', '{roep}, {type}, aankomst baan {baan}'],
+  nietsTeDoen: ['Nothing to do for this flight right now.', 'Voor deze vlucht is nu niets te doen.'], nietOpFreq: ['This flight is not on your frequency.', 'Deze vlucht zit niet op uw frequentie.'],
+  zelfPraten: ['Say or type the instruction.', 'Zeg of typ de opdracht.'],
+  typ: ['Type: KLM123 cleared to land', 'Typ: KLM123 cleared to land'], typT: ['Type an instruction', 'Opdracht typen'], praten: ['Talk', 'Praten'], pratenT: ['Hold to talk', 'Houd ingedrukt om te praten'],
+  verstaan: ['Heard: {z}', 'Verstaan: {z}'], verstuurd: ['Sent: {z}', 'Verstuurd: {z}'],
+  nietGehoord: ['Heard nothing. Hold Ctrl while you talk.', 'Niets gehoord. Houd Ctrl ingedrukt terwijl u praat.'],
+  geenRoep: ['Not understood: "{z}". Start with the callsign of a flight on your frequency.', 'Niet verstaan: "{z}". Begin met de roepnaam van een vlucht op uw frequentie.'],
+  geenOpdracht: ['Callsign understood, instruction not: "{z}".', 'Roepnaam verstaan, opdracht niet: "{z}".'],
+  herkennen: ['Working out what you said…', 'Bezig met verstaan…'],
+  begonnen: ['Shift started as {roep} Tower. Landing {landen}, departing {starten}.', 'Dienst begonnen als {roep} Tower. Landen op {landen}, starten van {starten}.'], en: [' and ', ' en '],
+  b_kruisen: ['Wants to cross a runway', 'Wil een baan kruisen'], b_nadering: ['On approach', 'Nadering'], b_baan: ['At the runway', 'Bij de baan'], b_geland: ['Landed', 'Geland'], b_vertrokken: ['Departed', 'Vertrokken'], b_onderweg: ['Taxiing out', 'Onderweg naar de baan'],
+  f_push: ['Pushback', 'Pushback'], f_taxi: ['Taxiing', 'Taxi'], f_wachtpunt: ['Holding', 'Wacht'], f_oplijnen: ['Lining up', 'Lijnt op'], f_opbaan: ['On runway', 'Op de baan'], f_startrol: ['Take-off roll', 'Startrol'], f_klim: ['Climbing', 'Klimt'],
+  f_nadering: ['Approach', 'Nadering'], f_landing: ['Landed', 'Geland'], f_afrit: ['Vacating', 'Baan af'], f_taxiin: ['Taxi in', 'Taxi in'], f_doorstart: ['Going around', 'Doorstart'],
+  kruist: ['crosses {b}', 'kruist {b}'], roept: ['CALLING', 'ROEPT'], gate: ['gate {g}', 'gate {g}'],
+  t_landen: ['The runway is clear. Give {id} permission to land.', 'De baan is vrij. Geef {id} toestemming om te landen.'],
+  t_landwacht: ['{o} is still on the runway. Wait with {id} until it is clear.', '{o} staat nog op de baan. Wacht met {id} tot de baan vrij is.'],
+  t_doorstart: ['The runway is not clear in time. Send {id} around.', 'De baan is niet op tijd vrij. Laat {id} doorstarten.'],
+  t_start: ['The runway is clear and nobody is about to land. Let {id} take off.', 'De baan is vrij en er landt zo niemand. Laat {id} starten.'],
+  t_startwacht: ['{o} comes first. Let {id} wait.', '{o} gaat voor. Laat {id} wachten.'],
+  t_kruisen: ['No traffic on this runway. {id} may cross.', 'Geen verkeer op deze baan. {id} mag kruisen.'],
+  t_klaar: ['{id} has its clearance. Pick another flight.', '{id} heeft zijn klaring. Kies een andere vlucht.'],
+  r_vertrek: ['Departed', 'Vertrokken'], r_landing: ['Landed and clear of the runway', 'Geland en de baan af'],
+  r_geenklaring: ['Go-around: {id} had no landing clearance', 'Doorstart: {id} had geen landingsklaring'], r_bezet: ['Go-around: the runway was occupied for {id}', 'Doorstart: de baan was bezet voor {id}'],
+  r_zog: ['{id} departed too soon behind a heavy aircraft', '{id} startte te kort na een zwaar toestel'], r_tekort: ['{id} departed too soon after the previous take-off', '{id} startte te kort na de vorige start'],
+  r_wachten: ['{id} has been waiting at the runway for a long time', '{id} wacht lang bij de baan'], r_incident: ['Runway incident on {b}: {ids}', 'Baanincident op {b}: {ids}'],
+  r_wind: ['Wind given with the clearance', 'Wind genoemd bij de klaring'], r_hersteld: ['Wrong readback corrected', 'Foute readback verbeterd'],
+  toetsen: ['Keys', 'Toetsen'], k_spatie: ['Talk. Say the callsign, then the instruction.', 'Praten. Zeg de roepnaam en dan de opdracht.'], k_cijfer: ['The buttons for the selected flight.', 'De knoppen bij de gekozen vlucht.'],
+  k_pijl: ['Next or previous flight on your frequency.', 'Volgende of vorige vlucht op uw frequentie.'], k_enter: ['Go to the text field. Enter sends the instruction.', 'Naar het typveld. Enter verstuurt de opdracht.'], k_esc: ['Clear the selection, or leave the text field.', 'Keuze opheffen, of het typveld verlaten.'],
+  k_p: ['Pause.', 'Pauze.'], muis: ['Mouse', 'Muis'], k_muis: ['Drag to look around or move the map, scroll to zoom. Drag a title bar to move a window, drag an edge to resize it.', 'Slepen draait het uitzicht of verschuift de kaart, het wiel zoomt. Sleep een titelbalk om een venster te verplaatsen, een rand voor de grootte.'], k_v: ['Next camera.', 'Volgende camera.'], ingedrukt: ['held', 'ingedrukt'],
+  spraak: ['Speech', 'Spraak'], m_auto: ['Pick the best one automatically', 'Vanzelf de beste kiezen'], m_model: ['Speech model on this computer', 'Spraakmodel op deze computer'], m_browser: ['Speech recognition of the browser', 'Spraakherkenning van de browser'], taal: ['Language', 'Taal'], sluiten: ['Close', 'Sluiten'],
+  s_model: ['The speech model on this computer is used. Your voice stays here.', 'Het spraakmodel op deze computer wordt gebruikt. Uw stem blijft hier.'], s_browser: ['The speech recognition of the browser is used.', 'De spraakherkenning van de browser wordt gebruikt.'],
+  s_mist: ['The speech model is not on the server yet.', 'Het spraakmodel staat nog niet op de server.'], s_geen: ['This browser cannot recognise speech. Use Chrome or Edge, or the buttons and the text field.', 'Deze browser kan geen spraak herkennen. Gebruik Chrome of Edge, of de knoppen en het typveld.'],
+  s_laden: ['Loading the speech model: {n}%', 'Het spraakmodel wordt geladen: {n}%'], s_klaar: ['The speech model is ready.', 'Het spraakmodel is geladen.'], s_mic: ['The microphone is blocked. Allow it in the address bar.', 'De microfoon is geblokkeerd. Sta hem toe in de adresbalk.'],
+  s_fout: ['Speech recognition failed: {f}', 'Herkennen is niet gelukt: {f}'],
+  afgelopen: ['Shift finished', 'Dienst afgelopen'], duur: ['Length of the shift', 'Duur van de dienst'], min: ['{n} min', '{n} min'], score: ['Score', 'Score'], verderSpelen: ['Keep playing', 'Verder spelen'], nieuw: ['New shift', 'Nieuwe dienst'],
+  startfout: ['The game could not start: {f}. Refresh the page.', 'Het spel kon niet starten: {f}. Ververs de pagina.']
+};
+export const SLEUTELS = Object.keys(T);
+
+let taal = 0;
+export const zetTaal = t => { taal = t === 'nl' ? 1 : 0; };
+export const welkeTaal = () => taal ? 'nl' : 'en';
+const vul = (tekst, w) => tekst.replace(/\{(\w+)\}/g, (_, n) => w[n] ?? '');
+/** Tekst in het spel: altijd Engels. */
+export const t = (k, w = {}) => vul(T[k]?.[0] ?? k, w);
+/** Tekst in het menu en de instellingen: in de gekozen taal. */
+export const tm = (k, w = {}) => vul(T[k]?.[taal] ?? k, w);
+/** Vult alle teksten in de pagina: data-t (tekst), data-t-title, data-t-placeholder, data-t-label. Binnen [data-menu] in de gekozen taal. */
+export function vulPagina(el = document) {
+  const zeg = (e, k) => (e.closest('[data-menu]') ? tm : t)(k, e.dataset);
+  for (const e of el.querySelectorAll('[data-t]')) e.textContent = zeg(e, e.dataset.t);
+  for (const [d, a] of [['tTitle', 'title'], ['tPlaceholder', 'placeholder'], ['tLabel', 'aria-label']]) for (const e of el.querySelectorAll(`[data-t-${d.slice(1).toLowerCase()}]`)) e.setAttribute(a, zeg(e, e.dataset[d]));
+  for (const e of el.querySelectorAll('[data-menu]')) e.lang = welkeTaal();
+}

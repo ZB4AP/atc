@@ -24,9 +24,20 @@ export function windVoluit(w) {
 /** Frequentie: "121.205" → "one two one decimal two zero five" (VS: "point"). */
 export const freqVoluit = (f, regio = 'eu') => String(f).replace(/0+$/, '').replace(/\.$/, '.0').split('.').map(spel).join(regio === 'us' ? ' point ' : ' decimal ');
 
-/** Wat de verkeersleider zegt bij een opdracht, per regio. De speler ziet dit als voorbeeld en bij een knop. */
+/* Radiozinnen hebben twee vormen: geschreven ("KLM94X, runway 06") en gesproken ("KLM niner four x-ray, runway zero six").
+ * Ze zitten samen in één tekst; schrijf() en spreek() halen de goede vorm eruit. */
+const dubbel = (geschreven, gesproken) => `\u0001${geschreven}\u0002${gesproken}\u0003`;
+export const schrijf = z => z.replace(/\u0001(.*?)\u0002.*?\u0003/g, '$1');
+export const spreek = z => z.replace(/\u0001.*?\u0002(.*?)\u0003/g, '$1').replace(/\bKLM\b/g, 'K L M').replace(/\bILS\b/g, 'I L S');
+
+export const roep = v => dubbel(v.id, roepVoluit(v));
+export const baanTekst = b => 'runway ' + dubbel(b, baanVoluit(b));
+export const windTekst = w => !w || w.kt < 3 ? 'wind calm' : dubbel(`wind ${w.vrb ? 'variable' : String(w.richting).padStart(3, '0') + '°'} ${w.kt} kt${w.vlaag ? ' gusting ' + w.vlaag : ''}`, windVoluit(w));
+const stationFreq = (o, wereld) => { const f = wereld.veld.freq[{ departure: 'dep', ground: 'gnd', approach: 'app' }[o.naar]] ?? ''; return dubbel(f, freqVoluit(f, wereld.regio)); };
+
+/** Wat de verkeersleider zegt bij een opdracht. */
 export function atcZin(o, v, wereld) {
-  const r = wereld.regio, baan = 'runway ' + baanVoluit(o.baan ?? v.baan), wind = windVoluit(wereld.weer.wind);
+  const baan = baanTekst(o.baan ?? v.baan), wind = windTekst(wereld.weer.wind);
   switch (o.soort) {
     case 'oplijnen': return `${baan}, line up and wait`;
     case 'start': return `${wind}, ${baan}, cleared for take-off`;
@@ -35,15 +46,15 @@ export function atcZin(o, v, wereld) {
     case 'doorstart': return 'go around';
     case 'kruisen': return `cross ${baan}`;
     case 'wacht': return 'hold position';
-    case 'stop': return r === 'us' ? 'cancel take-off clearance' : 'stop immediately';
-    case 'over': return `contact ${o.naar} ${freqVoluit(wereld.veld.freq[{ departure: 'dep', ground: 'gnd', approach: 'app' }[o.naar]] ?? '', r)}`;
+    case 'stop': return wereld.regio === 'us' ? 'cancel take-off clearance' : 'stop immediately';
+    case 'over': return `contact ${o.naar} ${stationFreq(o, wereld)}`;
   }
   return '';
 }
 
 /** Wat de piloot teruglezt. */
 export function pilootZin(o, v, wereld) {
-  const baan = 'runway ' + baanVoluit(o.baan ?? v.baan), ik = roepVoluit(v);
+  const baan = baanTekst(o.baan ?? v.baan), ik = roep(v);
   switch (o.soort) {
     case 'oplijnen': return `Line up and wait ${baan}, ${ik}`;
     case 'start': return `Cleared for take-off ${baan}, ${ik}`;
@@ -53,10 +64,7 @@ export function pilootZin(o, v, wereld) {
     case 'kruisen': return `Crossing ${baan}, ${ik}`;
     case 'wacht': return `Holding position, ${ik}`;
     case 'stop': return `Stopping, ${ik}`;
-    case 'over': return `${o.naar[0].toUpperCase() + o.naar.slice(1)} ${freqVoluit(wereld.veld.freq[{ departure: 'dep', ground: 'gnd', approach: 'app' }[o.naar]] ?? '', wereld.regio)}, ${ik}, bye`;
+    case 'over': return `${o.naar[0].toUpperCase() + o.naar.slice(1)} ${stationFreq(o, wereld)}, ${ik}, bye`;
   }
   return `Say again, ${ik}`;
 }
-
-/** Zin voor de stem: afkortingen die een stem verkeerd uitspreekt voluit. */
-export const voorStem = t => t.replace(/\bKLM\b/g, 'K L M').replace(/\bILS\b/g, 'I L S').replace(/\bniner\b/g, 'niner');

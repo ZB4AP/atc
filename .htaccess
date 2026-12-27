@@ -3,3 +3,19 @@ Options -Indexes
   Require all denied
 </FilesMatch>
 RedirectMatch 404 ^/docs(/|$)
+AddType application/wasm .wasm
+AddType text/javascript .mjs
+RedirectMatch 404 ^/(test|tools)(/|$)
+RedirectMatch 404 ^/package\.json$
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|mjs|css|json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  # Hiermee mag de spraakherkenning meer kernen van de computer gebruiken
+  Header set Cross-Origin-Opener-Policy "same-origin"
+  Header set Cross-Origin-Embedder-Policy "require-corp"
+  Header set X-Content-Type-Options "nosniff"
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json application/wasm
+</IfModule>

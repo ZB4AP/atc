@@ -88,7 +88,7 @@ uit = {'icao': icao, 'naam': extra['naam'], 'roep': extra['roep'], 'regio': extr
 json.dump(uit, open(os.path.join(hier, '..', 'data', icao.lower() + '.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 
 # Maatschappijen: roepnaam, vloot en vormen van het vluchtnummer
-ZWAAR = re.compile(r'^(A33|A34|A35|A38|B74|B76|B77|B78|MD11|A30|A31|IL96|DC10|B75[23]F?)')
+ZWAAR = re.compile(r'^(A33|A34|A35|A38|B74|B76|B77|B78|MD11|A30|A310|IL96|DC10)')
 al_f = os.path.join(hier, '..', 'data', 'maatschappijen.json')
 al = json.load(open(al_f)) if os.path.exists(al_f) else {}
 al.update(json.load(open(os.path.join(hier, 'velden', 'maatschappijen-extra.json'))))

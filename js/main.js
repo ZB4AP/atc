@@ -1,0 +1,224 @@
+/* Startscherm en werkplek: knoopt de simulatie aan de schermdelen. */
+import { Veld, NM } from './veld.js';
+import { Sim } from './sim.js';
+import { leesMetar, maakMetar, kiesCombinatie, windOpBaan, atisLetter } from './weer.js';
+import { vertaal } from './vertaler.js';
+import { atcZin, roep } from './tekst.js';
+import { t, tm, zetTaal, welkeTaal, vulPagina } from './taal.js';
+import { NIVEAU } from './niveaus.js';
+import { Uitzicht } from './uitzicht.js';
+import { Vensters } from './vensters.js';
+import { Grondradar } from './grondradar.js';
+import { tekenStrippen } from './strippen.js';
+import { tekenBalk } from './balk.js';
+import { Radio } from './radio.js';
+import { Spraak } from './spraak.js';
+
+const $ = s => document.querySelector(s);
+const bewaar = { lees: (k, anders) => { try { return JSON.parse(localStorage.getItem('atc-' + k)) ?? anders; } catch { return anders; } }, zet: (k, w) => { try { localStorage.setItem('atc-' + k, JSON.stringify(w)); } catch { /* geen opslag */ } } };
+const haal = async f => (await fetch(f)).json();
+
+let veld, maatschappijen, sim, uitzicht, vensters, radar, radio, spraak, gekozen = null, pauze = false, snel = 1, vorige = 0, rest = 0, meldingTot = 0;
+
+/* ── bewaarde diensten: nu in de browser, later bij het account ── */
+const saves = { lees: () => bewaar.lees('saves', []), zet(s) { bewaar.zet('saves', [s, ...this.lees().filter(q => q.id !== s.id)].slice(0, 8)); }, wis(id) { bewaar.zet('saves', this.lees().filter(q => q.id !== id)); } };
+let dienst = null;                                  // { id, veld, niveau, metar, verzonnen } van de lopende dienst
+const slaOp = () => { if (dienst && sim) saves.zet({ ...dienst, op: Date.now(), stand: sim.bewaar() }); };
+
+/* ── menu ── */
+const veilig = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+function tekenMenu() {
+  const l = saves.lees();
+  $('#saves').innerHTML = l.length ? l.map(s => `<div class="save"><div><b>${veilig(veld.naam)} Tower</b><i>${veilig(tm('saveRegel', { niveau: tm('n_' + s.niveau), min: Math.floor(s.stand.tijd / 60), score: s.stand.score }))}</i><i>${new Date(s.op).toLocaleString(welkeTaal(), { dateStyle: 'medium', timeStyle: 'short' })}</i></div><button type="button" data-wis="${veilig(s.id)}">${tm('wissen')}</button><button type="button" data-verder="${veilig(s.id)}">${tm('doorgaan')}</button></div>`).join('') : `<p>${tm('geenSaves')}</p>`;
+  const nu = $('#niveaus input:checked')?.value ?? bewaar.lees('niveau', 'beginner');
+  $('#niveaus').innerHTML = Object.keys(NIVEAU).map(n => `<label><input type="radio" name="niveau" value="${n}"${n === nu ? ' checked' : ''}><span><b>${tm('n_' + n)}</b><i>${tm('n_' + n + '_u')}</i></span></label>`).join('');
+  $('#voorbeeldtekst').textContent = tm('voorbeeld', { veld: veld.naam, banen: veld.banen.length, gates: veld.gates.length, mij: veld.verkeer.length });
+}
+function taalOp(nieuw) {
+  zetTaal(nieuw); bewaar.zet('taal', welkeTaal()); vulPagina(); tekenMenu();
+  for (const k of document.querySelectorAll('[data-taal]')) k.setAttribute('aria-pressed', k.dataset.taal === welkeTaal());
+  if (spraak) spraak.meld();
+}
+function drukteVan(niveau) { for (const n of ['aankomst', 'vertrek']) { const i = $(`[name=${n}]`); i.value = NIVEAU[niveau][n]; i.nextElementSibling.textContent = i.value; } }
+
+async function opstart() {
+  [veld, maatschappijen] = await Promise.all([haal('data/eham.json').then(d => new Veld(d)), haal('data/maatschappijen.json')]);
+  spraak = new Spraak(s => { $('#spraakstand').textContent = s; });
+  taalOp(bewaar.lees('taal', 'en')); drukteVan($('#niveaus input:checked').value);
+  const voorbeeld = new Grondradar($('#voorbeeld'), veld, { vast: true });
+  const tekenVoorbeeld = () => { voorbeeld.heelVeld(false); voorbeeld.teken(); };
+  new ResizeObserver(tekenVoorbeeld).observe($('#voorbeeld')); Promise.all(['700 12px "B612 Mono"', '12px "B612 Mono"'].map(f => document.fonts?.load(f))).then(tekenVoorbeeld); tekenVoorbeeld();
+
+  const naar = nieuw => { $('#menu').hidden = nieuw; $('#startform').hidden = !nieuw; $('#paneel').scrollTop = 0; };
+  $('#single').onclick = () => naar(true); $('#terug').onclick = () => naar(false);
+  $('#saves').addEventListener('click', e => {
+    const w = e.target.closest('[data-wis]'), v = e.target.closest('[data-verder]');
+    if (w) { if (w.dataset.zeker) { saves.wis(w.dataset.wis); tekenMenu(); } else { w.dataset.zeker = 1; w.textContent = tm('wissenZeker'); } }
+    if (v) { const s = saves.lees().find(q => q.id === v.dataset.verder); if (s) hervat(s); }
+  });
+  $('#startform').addEventListener('input', e => { if (e.target.type === 'range') e.target.nextElementSibling.textContent = e.target.value; });
+  $('#startform').addEventListener('change', e => { if (e.target.name === 'weer') $('#metarveld').hidden = e.target.value !== 'eigen'; if (e.target.name === 'niveau') { drukteVan(e.target.value); bewaar.zet('niveau', e.target.value); } });
+  $('#startform').addEventListener('submit', e => { e.preventDefault(); begin(Object.fromEntries(new FormData(e.target))); });
+  document.addEventListener('click', e => { const k = e.target.closest('[data-taal]'); if (k) taalOp(k.dataset.taal); });
+  instellingen(); await spraak.kies(bewaar.lees('motor', 'auto'));
+}
+
+async function metarVoor(keus, eigen) {
+  const nu = new Date(), p = n => String(n).padStart(2, '0'), stempel = `${p(nu.getUTCDate())}${p(nu.getUTCHours())}${p(nu.getUTCMinutes())}Z`;
+  if (keus === 'eigen' && eigen.trim()) return { metar: eigen.trim() };
+  if (keus === 'mooi') return { metar: `${veld.icao} ${stempel} 02006KT CAVOK 12/06 Q1018 NOSIG` };
+  try { const r = await fetch(`weer.php?veld=${veld.icao}`, { signal: AbortSignal.timeout?.(6000) }), j = await r.json(); if (r.ok && j.metar) return { metar: j.metar }; } catch { /* geen server of geen verbinding */ }
+  return { metar: maakMetar(veld.icao, nu), verzonnen: true };
+}
+
+/** Wat het scherm doet als de simulatie iets meldt. */
+const haken = {
+  onRadio: r => { r.vlucht.roept = true; radio.piloot(r.vlucht, r.tekst, sim.klok); if (!gekozen || !sim.vlucht(gekozen)?.opFreq) kies(r.vlucht.id); },
+  onGebeurd: r => { if (r.p < 0 && r.soort !== 'wachten') { const s = t(r.tekst, r.waarden); radio.systeem(`${s} (${r.p})`, sim.klok); $('#melding').textContent = s; $('#melding').hidden = false; meldingTot = performance.now() + 6000; } }
+};
+const zetRadio = () => { radio = new Radio($('#radio')); radio.aan = bewaar.lees('geluid', true); radio.wek(); };
+
+/** Dag en nacht beginnen op een vast uur, zodat het licht klopt met de klok. */
+function beginTijd(keus) { const d = new Date(); if (keus !== 'nu') d.setUTCHours((keus === 'nacht' ? 23 : 12) - Math.round(veld.pos[1] / 15), 0, 0, 0); return d; }
+
+async function begin(keus) {
+  const regel = NIVEAU[keus.niveau] ?? NIVEAU.beginner, { metar, verzonnen } = await metarVoor(keus.weer, keus.metar ?? ''), weer = leesMetar(metar);
+  let combinatie = kiesCombinatie(veld.combinaties, weer.wind, b => veld.kop(b).koers);
+  if (regel.eenBaan) combinatie = { landing: combinatie.landing.slice(0, 1), start: combinatie.start.slice(0, 1) };
+  zetRadio();
+  sim = new Sim({ veld, maatschappijen, weer, combinatie, regel, perUurA: +keus.aankomst, perUurV: +keus.vertrek, begin: beginTijd(keus.tijd), ...haken });
+  // Meteen iets te doen: vertrekkers al onderweg en een aankomer op de eindnadering
+  if (+keus.vertrek) { sim.vertrek(.8); if (!regel.eenBaan) sim.vertrek(.55); }
+  if (+keus.aankomst) sim.aankomst(combinatie.landing[0], 10 * NM);
+  dienst = { id: Date.now().toString(36), veld: 'eham', niveau: keus.niveau, metar, verzonnen: !!verzonnen };
+  speel(t('begonnen', { roep: veld.roep, landen: combinatie.landing.join(t('en')), starten: combinatie.start.join(t('en')) }));
+}
+function hervat(s) {
+  const { stand, op, ...d } = s; dienst = d; zetRadio();
+  sim = Sim.herstel(stand, { veld, maatschappijen, ...haken }); speel(t('hervat', { roep: veld.roep }));
+}
+
+function speel(eersteRegel) {
+  const { weer, combinatie, regel } = sim, w = weer.wind;
+  $('#start').hidden = true; $('#werk').hidden = false; $('#werk').classList.toggle('eenvoudig', !regel.metar); $('#invoer').hidden = !regel.typen; document.title = `${veld.icao} Tower – ATC Simulator`;
+  $('#veldnaam').textContent = veld.naam; $('#positienaam').textContent = 'Tower'; $('#frequentie').textContent = veld.freq.twr;
+  $('#banen').innerHTML = `<i class="t-aankomst" title="${t('landingsbanen')}">↓ ${combinatie.landing.join(' ')}</i><i class="t-vertrek" title="${t('startbanen')}">↑ ${combinatie.start.join(' ')}</i>`;
+  $('#windkort').textContent = w.kt < 3 ? 'wind calm' : `${w.vrb ? 'VRB' : String(w.richting).padStart(3, '0')}°/${w.kt}${w.vlaag ? 'G' + w.vlaag : ''} kt`;
+  $('#metar').textContent = dienst.metar;
+  $('#windbanen').innerHTML = `<dt>ATIS</dt><dd>${atisLetter(sim.begin)}, QNH ${weer.qnh}${dienst.verzonnen ? t('verzonnen') : ''}</dd>`
+    + [...new Set([...combinatie.landing, ...combinatie.start])].map(b => { const q = windOpBaan(w, veld.kop(b).koers); return `<dt>${t('baan', { b })}</dt><dd>${q.tegen >= 0 ? t('tegen', { n: q.tegen }) : t('rug', { n: -q.tegen })}, ${t('dwars', { n: q.dwars })}</dd>`; }).join('');
+  $('#start').remove(); // het voorbeeld hoeft niet meer mee te tekenen
+  uitzicht = new Uitzicht($('#uitzicht'), veld); uitzicht.onKies = v => kies(v.id); uitzicht.zetWeer(weer, sim.klok); uitzicht.parkeer(sim.geparkeerd); uitzicht.kijkNaar(combinatie.landing[0]);
+  $('#camera').innerHTML = uitzicht.cameras(combinatie.landing, combinatie.start).map(([id, naam]) => `<option value="${id}">${naam}</option>`).join(''); $('#camera').onchange = e => { uitzicht.kies(e.target.value); e.target.blur(); };
+  // De eigen indeling, los voor de eenvoudige en de volledige werkplek
+  const soort = 'indeling-' + (regel.metar ? 'vol' : 'eenvoudig');
+  vensters = new Vensters($('#vlak'), [
+    { id: 'strips', el: $('#strippen'), titel: t('strippen'), kort: 'Strips', std: [.008, .012, .2, .72], open: true }, { id: 'radar', el: $('#kaart'), titel: t('grondradar'), kort: 'Ground', std: [.662, .012, .33, .5], open: true },
+    { id: 'radio', el: $('#radio'), titel: t('radio'), kort: 'Radio', std: [.662, .53, .33, regel.metar ? .24 : .3], open: true }, { id: 'weer', el: $('#weer'), titel: t('weerAtis'), kort: 'Weather', std: [.662, .785, .33, .2], open: regel.metar }
+  ], bewaar.lees(soort, null), s => { bewaar.zet(soort, s); vensterKnoppen(); });
+  vensterKnoppen(); $('#vensterknoppen').onclick = e => { const k = e.target.closest('[data-v]'); if (k) vensters.toon(k.dataset.v); }; $('#indeling').hidden = false; $('#indeling').onclick = () => { vensters.herstel(); $('#toetsen').close(); };
+  radar = new Grondradar($('#radar'), veld); Object.assign(radar, { landing: combinatie.landing, start: combinatie.start, onKies: v => kies(v?.id ?? null) }); radar.metLucht();
+  spraak.warm(); bedien(); vorige = performance.now(); requestAnimationFrame(beeld); radio.systeem(eersteRegel, sim.klok);
+  setInterval(() => { if (!pauze) slaOp(); }, 10000); addEventListener('pagehide', slaOp);
+}
+
+const vensterKnoppen = () => { $('#vensterknoppen').innerHTML = [...vensters?.l.values() ?? []].map(v => `<button type="button" data-v="${v.id}" aria-pressed="${v.open}">${v.kort}</button>`).join(''); };
+
+/* ── elke beeldverversing ── */
+function beeld(nu) {
+  const dt = Math.min(.25, (nu - vorige) / 1000); vorige = nu;
+  if (!pauze) { rest += dt * snel; let n = 0; while (rest >= .25 && n++ < 40) { sim.stap(.25); rest -= .25; } }
+  uitzicht.gekozen = gekozen; uitzicht.teken(sim.vluchten);
+  if (vensters.isOpen('radar')) { radar.gekozen = gekozen; radar.teken(sim.vluchten, new Set(sim.vluchten.filter(v => v.opBaan != null).map(v => v.opBaan))); }
+  if (nu - (beeld.traag ?? 0) > 250) {
+    beeld.traag = nu;
+    tekenStrippen($('#strippen'), sim, gekozen); tekenBalk($('#gekozen'), $('#knoppen'), $('#tip'), sim.vlucht(gekozen), sim);
+    $('#klok').textContent = sim.klok.toISOString().slice(11, 19) + ' UTC'; $('#score').textContent = sim.score;
+    if (nu - (beeld.weer ?? 0) > 20000) { beeld.weer = nu; uitzicht.zetWeer(sim.weer, sim.klok); }
+    if (meldingTot && nu > meldingTot) { $('#melding').hidden = true; meldingTot = 0; }
+    if (gekozen && !sim.vlucht(gekozen)) gekozen = null;
+  }
+  requestAnimationFrame(beeld);
+}
+
+function kies(id) { gekozen = id; }
+
+/* ── opdrachten ── */
+/** Voert opdrachten uit voor één vlucht en laat de piloot teruglezen. metWind: de speler noemde de wind. */
+function voer(v, opdrachten, metWind = false) {
+  v.roept = false; kies(v.id); let zin = null, ok = true;
+  const gezegd = opdrachten.map(o => atcZin({ ...o, baan: o.baan ?? (v.wachtOp != null ? veld.banen[v.wachtOp].a : v.baan) }, v, sim)).join(', ');
+  radio.atc(`${roep(v)}, ${gezegd}`, sim.klok);
+  for (const o of opdrachten) { const r = sim.opdracht(v, { ...o, metWind }); zin = r.zin; if (!r.ok) { ok = false; break; } }
+  setTimeout(() => radio.piloot(v, zin, sim.klok), 700);
+  return ok;
+}
+
+/** Een getypte of gesproken zin. zinnen: de mogelijkheden, de waarschijnlijkste eerst. */
+function zin(zinnen, gesproken) {
+  const el = $('#verstaan'), opFreq = sim.opFreq; let eerste = null;
+  for (const z of zinnen) {
+    const r = vertaal(z, opFreq, veld.baannamen); eerste ??= r;
+    if (!r.fout) { el.className = ''; el.textContent = t(gesproken ? 'verstaan' : 'verstuurd', { z }); voer(r.vlucht, r.opdrachten, r.wind); return true; }
+  }
+  el.className = 'fout';
+  if (!eerste) el.textContent = t('nietGehoord');
+  else if (eerste.fout === 'roepnaam') el.textContent = t('geenRoep', { z: zinnen[0] });
+  else { el.textContent = t('geenOpdracht', { z: zinnen[0] }); radio.atc(zinnen[0], sim.klok); setTimeout(() => radio.piloot(eerste.vlucht, `Say again, ${roep(eerste.vlucht)}`, sim.klok), 600); }
+  return false;
+}
+
+/* ── bediening ── */
+function bedien() {
+  $('#strippen').addEventListener('click', e => { const s = e.target.closest('.strip'); if (s) kies(s.dataset.id); });
+  $('#knoppen').addEventListener('click', e => { const k = e.target.closest('[data-o]'), v = sim.vlucht(gekozen); if (k && v) voer(v, [k.dataset.o === 'over' ? { soort: 'over', naar: 'departure' } : { soort: k.dataset.o }], true); });
+  $('#invoer').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { const t = e.target.value.trim(); zin([t, ...(gekozen ? [`${gekozen} ${t}`] : [])], false); e.target.value = ''; } else if (e.key === 'Escape') e.target.blur(); });
+
+  const ptt = $('#ptt'); let praat = false;
+  const aan = async () => { if (praat) return; praat = true; radio.wek(); radio.stil(); if (!spraak.motor) { $('#verstaan').className = 'fout'; $('#verstaan').textContent = $('#spraakstand').textContent; praat = false; return; } if (await spraak.begin()) { ptt.classList.add('aan'); radio.klik(); } else { praat = false; $('#verstaan').className = 'fout'; $('#verstaan').textContent = $('#spraakstand').textContent; } };
+  const uit = async () => { if (!praat) return; praat = false; ptt.classList.replace('aan', 'bezig'); $('#verstaan').className = ''; $('#verstaan').textContent = t('herkennen'); const l = await spraak.eind(); ptt.classList.remove('bezig'); radio.klik(true); zin(l, true); };
+  const afbreken = async () => { praat = false; ptt.classList.remove('aan'); await spraak.eind(true); };
+  ptt.addEventListener('pointerdown', e => { e.preventDefault(); aan(); }); ptt.addEventListener('pointerup', uit); ptt.addEventListener('pointerleave', uit);
+
+  /* Spreektoets: Ctrl links of rechts, ook vanuit het typveld. Ctrl met een andere toets is geen praten. */
+  const isPtt = e => e.code === 'ControlLeft' || e.code === 'ControlRight';
+  addEventListener('keydown', e => {
+    if (isPtt(e)) { if (!e.repeat && !e.altKey && !document.querySelector('dialog[open]')) aan(); return; }
+    if (praat) { afbreken(); return; }
+    if (e.target.closest('input, select, dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Enter' && sim.regel.typen && !e.target.closest('button')) { e.preventDefault(); $('#invoer').focus(); }
+    else if (e.key === 'Escape') kies(null);
+    else if (e.key.toLowerCase() === 'p') wissel();
+    else if (e.key.toLowerCase() === 'v') { const c = $('#camera'); c.selectedIndex = (c.selectedIndex + 1) % c.options.length; uitzicht.kies(c.value); }
+    else if (/^[1-4]$/.test(e.key)) $('#knoppen').querySelectorAll('[data-o]')[e.key - 1]?.click();
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = [...document.querySelectorAll('#strippen .strip:not(.stil)')].map(s => s.dataset.id); if (l.length) { const i = l.indexOf(gekozen); kies(l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1) + (i < 0 && e.key === 'ArrowUp' ? 1 : 0)) % l.length]); } }
+  }, true);
+  addEventListener('keyup', e => { if (isPtt(e)) uit(); }, true); addEventListener('blur', () => { if (praat) afbreken(); });
+
+  const wissel = () => { pauze = !pauze; $('#pauze').setAttribute('aria-pressed', pauze); $('#pauze').textContent = t(pauze ? 'verder' : 'pauze'); if (pauze) radio.stil(); };
+  $('#pauze').onclick = wissel;
+  $('#snelheid').onclick = e => { snel = snel === 1 ? 2 : snel === 2 ? 4 : 1; e.target.textContent = snel + '×'; };
+  $('#geluid').onclick = e => { radio.aan = !radio.aan; e.target.setAttribute('aria-pressed', radio.aan); bewaar.zet('geluid', radio.aan); if (!radio.aan) radio.stil(); };
+  $('#geluid').setAttribute('aria-pressed', radio.aan);
+  $('#zoomin').onclick = () => radar.zoom(1.4); $('#zoomuit').onclick = () => radar.zoom(1 / 1.4); $('#zoomveld').onclick = () => radar.heelVeld(); $('#zoomlucht').onclick = () => radar.metLucht();
+  $('#hulp').onclick = openInstellingen;
+  $('#einde').onclick = () => {
+    if (!pauze) wissel(); const per = new Map(); for (const r of sim.regels) { const q = per.get(r.tekst) ?? [0, 0]; q[0]++; q[1] += r.p; per.set(r.tekst, q); }
+    const naam = k => t(k, { id: 'aircraft', b: 'runway', ids: '' }).replace(/: ?$/, '');
+    $('#uitslagtabel').innerHTML = `<tr><td>${t('duur')}</td><td>${t('min', { n: Math.floor(sim.tijd / 60) })}</td></tr>` + [...per].map(([k, [n, p]]) => `<tr><td>${n} × ${naam(k)}</td><td>${p > 0 ? '+' : ''}${p}</td></tr>`).join('') + `<tr><td><b>${t('score')}</b></td><td><b>${sim.score}</b></td></tr>`;
+    $('#uitslag').showModal();
+  };
+  $('#opslaan').onclick = () => { slaOp(); location.reload(); };
+  $('#afronden').onclick = () => { saves.wis(dienst.id); dienst = null; location.reload(); };
+  $('#uitslag').addEventListener('close', () => { if (pauze) wissel(); });
+  addEventListener('beforeunload', () => radio.stil());
+}
+
+const openInstellingen = () => { $(`[name=motor][value=${bewaar.lees('motor', 'auto')}]`).checked = true; $('#toetsen').showModal(); };
+function instellingen() {
+  $('[data-open=toetsen]').onclick = openInstellingen;
+  $('#toetsen').addEventListener('change', async e => { if (e.target.name === 'motor') { bewaar.zet('motor', e.target.value); await spraak.kies(e.target.value); if (sim) spraak.warm(); } });
+  for (const k of document.querySelectorAll('[data-sluit]')) k.onclick = () => k.closest('dialog').close();
+}
+
+opstart().catch(f => { document.body.insertAdjacentHTML('afterbegin', `<p style="padding:16px;background:#ff6b6b;color:#2a0606">${tm('startfout', { f: f.message ?? f })}</p>`); });
