@@ -147,7 +147,7 @@ dialog dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0
 dialog dt{white-space:nowrap}dialog dd{color:var(--dof)}
 dialog label{display:flex;align-items:center;gap:8px;margin:8px 0}
 
-@media (max-width:1250px){#kop{gap:14px}#kop .rechts{gap:0}#kop button{padding:0 6px}#werk{font-size:13px}#balk{gap:14px;font-size:15px}#knoppen button{padding:0 9px}}
+@media (max-width:1380px){#kop{gap:14px}#kop .rechts{gap:0}#kop button{padding:0 6px}#werk{font-size:13px}#balk{gap:14px;font-size:15px}#knoppen button{padding:0 9px}}
 @media (max-width:1020px){#frequentie,.scorevak{display:none}#balk{flex-wrap:wrap;padding:6px 12px}#regel{left:16px}}
 @media (max-width:820px){body{overflow:auto}#start{grid-template-columns:1fr}#start aside{display:none}#paneel{padding:24px;border:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
