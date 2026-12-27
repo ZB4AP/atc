@@ -72,7 +72,7 @@ function drukteVan(niveau) { for (const n of ['aankomst', 'vertrek']) { const i 
 
 async function opstart() {
   [veld, maatschappijen] = await Promise.all([laadVeld(bewaar.lees('veld', 'eham')).catch(() => laadVeld('eham')), haal('data/maatschappijen.json')]); $(`[name=veld][value=${veld.icao.toLowerCase()}]`).checked = true;
-  spraak = new Spraak(s => { $('#spraakstand').textContent = s; }, live); spraak.mic = bewaar.lees('mic', '');
+  spraak = new Spraak(s => { $('#spraakstand').textContent = s; }, live); spraak.mic = bewaar.lees('mic', ''); spraak.wereld = () => sim && { sim, gekozen };
   if (!new URLSearchParams(location.search).get('oefen')) await account.start();
   taalOp(bewaar.lees('taal', 'en')); naarStart(); drukteVan($('#niveaus input:checked').value);
   let voorbeeld = new Grondradar($('#voorbeeld'), veld, { vast: true });

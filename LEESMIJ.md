@@ -4,11 +4,10 @@ Verkeersleidingssimulator op atc.skln.nl. Speelbaar op twaalf vliegvelden, als G
 
 ## Installatie
 
-1. PHP 8 met curl. De mappen `data/` en de hoofdmap moeten schrijfbaar zijn voor PHP.
-2. Open de site. De eerste keer haalt de server zelf het spraakmodel op (ongeveer 77 MB, naar `model/`). Tot dat klaar is, gebruikt het spel de spraakherkenning van de browser.
-3. De microfoon werkt alleen via https.
+1. PHP 8 met curl. De map `data/` moet schrijfbaar zijn voor PHP.
+2. De microfoon werkt alleen via https.
 
-Lukt het ophalen niet, dan probeert de server het na tien minuten opnieuw. Opnieuw beginnen: verwijder de map `model/`.
+De spraakherkenning zit in `spraak/` (46 MB) en draait in de browser van de speler. `js/klank.js` zoekt bij de klanken de opdracht die op dat moment kan, `js/spreektaal.js` maakt de lijst met wat er gezegd kan worden. Een map `model/` van een oudere versie mag weg.
 
 ## Accounts instellen
 

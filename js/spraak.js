@@ -1,17 +1,20 @@
 /* Spraak: de spreektoets en twee manieren van herkennen.
- * "model": een eigen spraakmodel dat op deze computer draait (werkt ook in het programma en zonder internet).
+ * "model": een eigen spraakmodel dat op deze computer draait. Het hoort klanken; klank.js zoekt daar de opdracht bij die nu kan.
  * "browser": de herkenning van Chrome of Edge zelf. */
 
 import { tm as t } from './taal.js';
+import { Stukjes, versta, letterlijk } from './klank.js';
+import { spreektaal } from './spreektaal.js';
+import { Opname } from './opname.js';
 
-const MODEL = 'model/whisper-base.en/klaar.json', WERKER = 'js/lib/spraak-werker.js';
+const MODEL = 'spraak/klanken-1.onnx', WERKER = 'js/spraak-werker.js', ZEKER = .36; // gewone zinnen komen niet boven .25, opdrachten met een zwaar accent niet onder .45
 
 export class Spraak {
   /** onStand(tekst) voor de instellingen; onLive(soort, tekst) tijdens het praten: 'hoort' als de microfoon loopt, 'tekst' voor wat er tot nu toe verstaan is. */
-  constructor(onStand = () => {}, onLive = () => {}) { this.onStand = onStand; this.onLive = onLive; this.motor = null; this.nr = 0; this.fout = null; this.mic = ''; }
+  constructor(onStand = () => {}, onLive = () => {}) { this.onStand = onStand; this.onLive = onLive; this.motor = null; this.nr = 0; this.fout = null; this.mic = ''; this.wereld = () => null; }
 
   /* ── microfoon ── */
-  #eisen() { return { audio: { ...(this.mic ? { deviceId: { ideal: this.mic } } : {}), channelCount: 1, echoCancellation: true, noiseSuppression: true } }; }
+  #eisen() { return { audio: { ...(this.mic ? { deviceId: { ideal: this.mic } } : {}), channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }; }
   /** Onthoudt wat er misging als sleutel uit taal.js, zodat het spel en de instellingen het allebei kunnen tonen. */
   #mis(f) {
     const n = `${f?.name ?? ''} ${f?.message ?? f}`;
@@ -26,10 +29,10 @@ export class Spraak {
     try { const s = await navigator.mediaDevices.getUserMedia(this.#eisen()); if (this.motor === 'model' || this.mic) this.#houd(s); else s.getTracks().forEach(q => q.stop()); return true; }
     catch (f) { this.#mis(f); return false; }
   }
-  #houd(s) { if (this.stroom && this.stroom !== s) this.stroom.getTracks().forEach(q => q.stop()); this.stroom = s; }
+  #houd(s) { if (this.stroom && this.stroom !== s) { this.stroom.getTracks().forEach(q => q.stop()); this.opname?.dicht(); this.opname = null; } this.stroom = s; }
   async #open() { if (!this.stroom?.active) this.#houd(await navigator.mediaDevices.getUserMedia(this.#eisen())); return this.stroom; }
   /** Andere microfoon: '' is die van het systeem. */
-  kiesMic(id) { this.mic = id; this.stroom?.getTracks().forEach(q => q.stop()); this.stroom = null; }
+  kiesMic(id) { this.mic = id; this.stroom?.getTracks().forEach(q => q.stop()); this.stroom = null; this.opname?.dicht(); this.opname = null; }
   async microfoons() { return (await navigator.mediaDevices?.enumerateDevices?.() ?? []).filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications').map(d => ({ id: d.deviceId, naam: d.label })); }
   /** Meet het geluid. opNiveau krijgt steeds een getal van 0 tot 1. Geeft { naam, stop } of null als het niet lukt. */
   async meet(opNiveau) {
@@ -42,14 +45,7 @@ export class Spraak {
 
   /** Brave heeft de herkenning van Chrome wel in de code, maar niet de dienst erachter. Bij andere browsers zonder dienst blijkt dat bij de eerste zin. */
   get browserKan() { return !navigator.brave && !this.browserStuk && !!(globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition); }
-  async modelKan() {
-    // Zonder de werker heeft het model geen zin en hoeft de server het ook niet op te halen
-    this.heeftWerker ??= await fetch(WERKER, { method: 'HEAD' }).then(r => r.ok && /javascript/.test(r.headers.get('content-type') ?? '')).catch(() => false);
-    if (!this.heeftWerker) return false;
-    this.heeftModel ??= await fetch(MODEL, { method: 'HEAD' }).then(r => r.ok && /json/.test(r.headers.get('content-type') ?? '')).catch(() => false);
-    if (!this.heeftModel && !this.gevraagd) { this.gevraagd = true; fetch('model.php', { method: 'POST' }).catch(() => {}); } // de server haalt het model dan op; de volgende keer is het er
-    return this.heeftModel;
-  }
+  async modelKan() { return this.heeftModel ??= await fetch(MODEL, { method: 'HEAD' }).then(r => r.ok).catch(() => false) || !!await globalThis.caches?.match(new URL(MODEL, document.baseURI).href).catch(() => null); }
 
   /** voorkeur: 'auto', 'model' of 'browser'. Zet this.motor op 'model', 'browser' of null. */
   async kies(voorkeur = 'auto') {
@@ -72,7 +68,7 @@ export class Spraak {
   /** Spreektoets los. Geeft de mogelijke zinnen, de waarschijnlijkste eerst. */
   async eind(weg = false) {
     if (!this.bezig) return []; this.bezig = false;
-    if (weg) { try { this.rec?.abort(); if (this.opname?.state === 'recording') this.opname.stop(); } catch { /* al gestopt */ } return []; }
+    if (weg) { try { this.rec?.abort(); this.opname?.eind(); } catch { /* al gestopt */ } return []; }
     try { return (this.motor === 'browser' ? await this.#browserEind() : await this.#modelEind()).map(s => s.trim()).filter(Boolean); }
     catch (f) {
       this.#mis(f);
@@ -107,25 +103,22 @@ export class Spraak {
   #werker() {
     if (this.w) return this.w;
     this.w = new Worker(`${WERKER}?v=${document.documentElement.dataset.versie ?? ''}`, { type: 'module' }); this.wacht = new Map();
-    this.w.onmessage = e => { const d = e.data; if (d.soort === 'laden') this.onStand(t('s_laden', { n: d.deel })); else if (d.soort === 'klaar') this.onStand(t('s_klaar')); else { if (d.laden) this.#zonderModel(d.tekst); const k = this.wacht.get(d.nr); this.wacht.delete(d.nr); if (d.soort === 'tekst') k?.[0](d.tekst); else k?.[1](new Error(d.tekst)); } };
+    this.w.onmessage = e => { const d = e.data; if (d.soort === 'laden') this.onStand(t('s_laden', { n: d.deel })); else if (d.soort === 'klaar') this.onStand(t('s_klaar')); else { if (d.laden) this.#zonderModel(d.tekst); const k = this.wacht.get(d.nr); this.wacht.delete(d.nr); if (d.soort === 'klanken') k?.[0](d); else k?.[1](new Error(d.tekst)); } };
     this.w.onerror = e => { this.#zonderModel(e.message || 'worker'); for (const [, k] of this.wacht) k[1](new Error(e.message || 'worker')); this.wacht.clear(); };
     return this.w;
   }
   /** Het eigen model doet het hier niet: verder met de herkenning van de browser, als die er is. */
   #zonderModel(f) { console.warn('Spraakmodel:', f); if (this.motor !== 'model') return; if (this.browserKan) { this.motor = 'browser'; this.model = false; this.onStand(t('s_browser')); } else this.#mis(new Error(f)); }
   /** Laadt het model alvast, zodat de eerste zin niet hoeft te wachten. */
-  warm() { if (this.motor === 'model') this.#werker().postMessage({ soort: 'laad' }); }
-  async #modelBegin() {
-    await this.#open();
-    this.delen = []; this.opname = new MediaRecorder(this.stroom); this.opname.ondataavailable = e => e.data.size && this.delen.push(e.data); this.opname.start(); this.onLive('hoort');
-  }
+  warm() { if (this.motor !== 'model') return; this.#werker().postMessage({ soort: 'laad' }); this.stukjes ??= fetch('spraak/stukjes.txt').then(r => r.text()).then(q => new Stukjes(q)); }
+  async #modelBegin() { this.warm(); await this.#open(); this.opname ??= await Opname.van(this.stroom); await this.opname.begin(() => this.onLive('hoort')); }
   async #modelEind() {
-    await new Promise(k => setTimeout(k, 250));
-    await new Promise(k => { this.opname.onstop = k; this.opname.stop(); });
-    const ruw = await new Blob(this.delen, { type: this.opname.mimeType }).arrayBuffer(); if (ruw.byteLength < 1500) return [];
-    const A = globalThis.AudioContext ?? globalThis.webkitAudioContext, c = new A({ sampleRate: 16000 }), geluid = await c.decodeAudioData(ruw); c.close();
-    const audio = geluid.getChannelData(0).slice(), nr = ++this.nr;
-    const tekst = await new Promise((goed, fout) => { this.wacht ??= new Map(); this.#werker(); this.wacht.set(nr, [goed, fout]); this.w.postMessage({ soort: 'hoor', nr, audio }, [audio.buffer]); });
-    return [tekst];
+    await new Promise(k => setTimeout(k, 250)); const { audio, top } = this.opname.eind();
+    if (audio.length < 16000 * .45) return []; if (top < .003) { this.fout = ['s_stil']; return []; }
+    const nr = ++this.nr, d = await new Promise((goed, fout) => { this.wacht.set(nr, [goed, fout]); this.w.postMessage({ soort: 'hoor', nr, audio }, [audio.buffer]); });
+    const s = await this.stukjes, w = this.wereld(), gehoord = letterlijk(s, d.kans, d.frames, d.klassen); this.laatste = gehoord; if (!w) return [gehoord];
+    const r = versta(spreektaal, w.sim, w.gekozen, s, d.kans, d.frames, d.klassen);
+    if (r && r.zeker >= ZEKER && r.tekst) return [r.tekst];
+    if (gehoord) this.fout = ['s_onzeker', { z: gehoord }]; return [];
   }
 }

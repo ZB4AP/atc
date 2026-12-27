@@ -3,7 +3,7 @@ const LA = 'atc';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || /\.php|model|beheer/.test(u.pathname)) return;
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || /\.php|\/spraak\/|beheer/.test(u.pathname)) return;
   e.respondWith((async () => {
     const la = await caches.open(LA);
     try {
