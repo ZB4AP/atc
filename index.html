@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATC-simulator</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{display:grid;place-items:center;background:#0c1218;color:#e8eef4;font:17px/1.5 "Segoe UI",system-ui,Arial,sans-serif;padding:24px}
+main{max-width:520px}
+svg{width:150px;height:150px;display:block;margin-bottom:28px}
+h1{font-size:34px;line-height:1.15;font-weight:650;letter-spacing:-.01em}
+p{margin-top:12px;color:#9fb0c0}
+.veeg{transform-origin:75px 75px;animation:draai 4s linear infinite}
+@keyframes draai{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.veeg{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 150 150" aria-hidden="true">
+<g fill="none" stroke="#2b3a49" stroke-width="1.5"><circle cx="75" cy="75" r="70"/><circle cx="75" cy="75" r="46"/><circle cx="75" cy="75" r="22"/><path d="M75 5v140M5 75h140"/></g>
+<path class="veeg" d="M75 75V5A70 70 0 0 1 124.5 25.5z" fill="#57d6a4" opacity=".22"/>
+<g fill="#57d6a4"><circle cx="103" cy="48" r="3.5"/><circle cx="52" cy="96" r="3.5"/><circle cx="92" cy="110" r="3.5"/></g>
+</svg>
+<h1>De ATC-simulator wordt gebouwd</h1>
+<p>Binnenkort regelt u hier het vliegverkeer als ground, tower of radar, met uw eigen stem.</p>
+</main>
+</body>
+</html>
