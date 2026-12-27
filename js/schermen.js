@@ -13,6 +13,11 @@ const OP_WEG = { klim: 9, startrol: 8, opbaan: 7, oplijnen: 6, wachtpunt: 5, tax
 /** Het verkeer als twee lijsten op het radarbeeld: aankomsten en vertrekken, wie het eerst komt bovenaan. */
 export function tekenLijst(el, sim, gekozen) {
   const l = sim.vluchten.filter(v => v.fase !== 'gate' || v.vraagt), A = l.filter(v => v.soort === 'A' && (v.fase !== 'taxiin' || v.opFreq)).sort((a, b) => (a.hoogte ? a.d ?? 0 : -1) - (b.hoogte ? b.d ?? 0 : -1)), V = l.filter(v => v.soort === 'V').sort((a, b) => OP_WEG[b.fase] - OP_WEG[a.fase] || (b.fase === 'taxi' ? b.ri / b.route.length - a.ri / a.route.length : a.sinds - b.sinds));
+  if (sim.positie === 'app') {
+    const r = v => `<li><button type="button" data-id="${v.id}" class="A${v.id === gekozen ? ' gekozen' : ''}${v.roept ? ' roept' : ''}${v.opFreq ? '' : ' stil'}">${v.id.padEnd(9)}${(v.type + (v.zog === 'H' ? 'H' : '')).padEnd(6)}${v.baan.padEnd(4)}${String(Math.round(v.hoogte / 100)).padStart(3, '0')} ${String(Math.round(v.snelheid / .5144)).padEnd(4)}${(v.d / NM).toFixed(0).padStart(2)} <em>${v.ils === 'vast' ? 'ILS' : v.ils ? 'CLR' : ''}</em></button></li>`;
+    const h = `<section><h3>${'Arrivals'.padEnd(20)}ALT SPD  NM</h3><ul>${[...sim.vluchten].sort((a, b) => a.d - b.d).map(r).join('') || '<li class="leeg">none</li>'}</ul></section>`;
+    if (el.dataset.html !== h) { el.dataset.html = h; el.innerHTML = h; } return;
+  }
   const vak = (naam, q) => `<section><h3>${naam}</h3><ul>${q.map(v => rij(v, sim, gekozen)).join('') || '<li class="leeg">none</li>'}</ul></section>`;
   const html = vak('Arrivals', A) + vak('Departures', V);
   if (el.dataset.html !== html) { const top = el.scrollTop; el.dataset.html = html; el.innerHTML = html; el.scrollTop = top; }

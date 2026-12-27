@@ -192,3 +192,12 @@ test('elke oefening staat klaar en is te halen', async () => {
     assert.ok(af, `${o.id} is te halen`);
   }
 });
+
+test('radar: met de adviezen komt elke aankomst op het ILS', async () => {
+  const { Nadering } = await import('../js/nadering.js');
+  for (const id of ['eham', 'kjfk', 'eglc']) for (let poort = 0; poort < 6; poort++) {
+    const V = new Veld(JSON.parse(readFileSync(new URL(`../data/${id}.json`, import.meta.url)))), sim = new Nadering({ veld: V, maatschappijen, weer: leesMetar('X 27010KT CAVOK 10/05 Q1015'), combinatie: V.combinaties[0], perUurA: 0, perUurV: 0, kans: reeks(poort + 3) }), v = sim.binnen(poort); let n = 0;
+    assert.ok(loop(sim, 2700, () => { if (Math.round(sim.tijd * 2) % 10 === 0) { const a = sim.advies(v); if (a?.o) { const r = sim.opdracht(v, { soort: a.o, ...a }); assert.ok(r.ok, schrijf(r.zin)); n++; } } return !sim.vluchten.includes(v); }), `${id} poort ${poort}: ${v.fase} ils ${v.ils} ${Math.round(v.hoogte)}`);
+    assert.equal(sim.teller.landing, 1, `${id} poort ${poort} geland`); assert.equal(sim.score, 20); assert.ok(n < 25, `${n} opdrachten`);
+  }
+});

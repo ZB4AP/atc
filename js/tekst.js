@@ -35,6 +35,10 @@ export const baanTekst = b => 'runway ' + dubbel(b, baanVoluit(b));
 export const gateTekst = g => g ? dubbel(g, spel(g)) : 'the apron';
 export const windTekst = w => !w || w.kt < 3 ? 'wind calm' : dubbel(`wind ${w.vrb ? 'variable' : String(w.richting).padStart(3, '0') + '°'} ${w.kt} kt${w.vlaag ? ' gusting ' + w.vlaag : ''}`, windVoluit(w));
 const viaTekst = (v, w) => { const l = w.via?.(v) ?? []; return l.length ? ' via ' + dubbel(l.join(', '), l.map(spel).join(', ')) : ''; };
+/** Hoogte en koers: geschreven als getal, uitgesproken zoals op de radio. */
+export const voetTekst = n => { const d = Math.floor(n / 1000), h = Math.round(n % 1000 / 100); return dubbel(`${n} feet`, `${[d && spel(d) + ' thousand', h && spel(h) + ' hundred'].filter(Boolean).join(' ')} feet`); };
+export const koersTekst = g => { const s = String(g).padStart(3, '0'); return 'heading ' + dubbel(s, spel(s)); };
+export const knopenTekst = n => dubbel(`${n} knots`, `${spel(n)} knots`);
 const stationFreq = (o, wereld) => { const f = wereld.veld.freq[{ departure: 'dep', tower: 'twr', ground: 'gnd', approach: 'app' }[o.naar]] ?? ''; return dubbel(f, freqVoluit(f, wereld.regio)); };
 
 /** Wat de verkeersleider zegt bij een opdracht. */
@@ -45,6 +49,10 @@ export function atcZin(o, v, wereld) {
     case 'start': return `${wind}, ${baan}, cleared for take-off`;
     case 'landen': return `${wind}, ${baan}, cleared to land`;
     case 'door': return 'continue approach';
+    case 'koers': return `${o.kant ? `turn ${o.kant} ` : 'fly '}${koersTekst(o.graden)}`;
+    case 'hoogte': return `${o.voet > v.hoogte ? 'climb' : 'descend'} ${wereld.regio === 'us' ? 'and maintain' : 'to'} ${voetTekst(o.voet)}`;
+    case 'snelheid': return `${o.knopen > v.snelheid / .5144 ? 'increase' : 'reduce'} speed ${knopenTekst(o.knopen)}`;
+    case 'ils': return `cleared ILS approach ${baan}`;
     case 'doorstart': return 'go around';
     case 'push': return 'push and start approved';
     case 'taxi': return `taxi to holding point ${baan}${viaTekst(v, wereld)}`;
@@ -67,6 +75,10 @@ export function pilootZin(o, v, wereld) {
     case 'start': return `Cleared for take-off ${baan}, ${ik}`;
     case 'landen': return `Cleared to land ${baan}, ${ik}`;
     case 'door': return `Continue approach, ${ik}`;
+    case 'koers': return `${o.kant ? o.kant[0].toUpperCase() + o.kant.slice(1) + ' ' : ''}${koersTekst(o.graden)}, ${ik}`;
+    case 'hoogte': return `${o.op ? 'Climb' : 'Descend'} ${voetTekst(o.voet)}, ${ik}`;
+    case 'snelheid': return `Speed ${knopenTekst(o.knopen)}, ${ik}`;
+    case 'ils': return `Cleared ILS ${baan}, ${ik}`;
     case 'doorstart': return `Going around, ${ik}`;
     case 'push': return `Push and start approved, ${ik}`;
     case 'taxi': return `Taxi to holding point ${baan}${viaTekst(v, wereld)}, ${ik}`;

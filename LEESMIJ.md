@@ -1,6 +1,6 @@
 # ATC-simulator
 
-Verkeersleidingssimulator op atc.skln.nl. Nu speelbaar: Tower op Amsterdam Schiphol. Het ontwerp en de volgorde staan in `docs/ontwerp/`.
+Verkeersleidingssimulator op atc.skln.nl. Speelbaar op twaalf vliegvelden, als Ground en Tower samen (standaard), Ground, Tower of Radar. De handleiding met film en oefeningen staat op `/help/`. Het ontwerp en de volgorde staan in `docs/ontwerp/`.
 
 ## Installatie
 
@@ -14,12 +14,14 @@ Lukt het ophalen niet, dan probeert de server het na tien minuten opnieuw. Opnie
 
 | Wat | Waar |
 | --- | --- |
-| Baancombinaties en frequenties | `tools/velden/eham.json`, daarna `tools/bouw-veld.py` |
+| Baancombinaties, frequenties en maatschappijen per veld | Schiphol: `tools/velden/eham.json`; de andere: `tools/maak-velden.py`. Daarna `tools/bouw-veld.py` en `node tools/keur-velden.mjs` |
 | Wat elk niveau aan en uit zet | `js/niveaus.js` |
 | Teksten van menu en scherm | `js/taal.js` |
 | Zinnen op de radio | `js/tekst.js` |
 | Welke zinnen het spel verstaat | `js/vertaler.js` |
-| Verkeer, regels en score | `js/sim.js` |
+| Verkeer, regels en score | `js/sim.js` (Ground en Tower), `js/nadering.js` (Radar) |
+| Handleiding en film | `js/help.js`, `js/demo.js` |
+| Oefeningen | `js/oefenen.js` |
 | Grondradar en naderingsradar | `js/grondradar.js` |
 | Vensters | `js/vensters.js` |
 

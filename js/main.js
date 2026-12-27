@@ -1,6 +1,7 @@
 /* Startscherm en werkplek: knoopt de simulatie aan de schermdelen. */
 import { Veld, NM } from './veld.js';
 import { Sim } from './sim.js';
+import { Nadering } from './nadering.js';
 import { leesMetar, maakMetar, kiesCombinatie, openBanen, windOpBaan, atisLetter } from './weer.js';
 import { vertaal } from './vertaler.js';
 import { atcZin, roep } from './tekst.js';
@@ -10,7 +11,7 @@ import { tekenLijst, tekenBanen } from './schermen.js';
 import { Vensters } from './vensters.js';
 import { Grondradar } from './grondradar.js';
 import { tekenStrippen } from './strippen.js';
-import { tekenBalk, vluchtMenu, vulAan } from './balk.js';
+import { tekenBalk, vluchtMenu, vulAan, WAARDE, wensVan } from './balk.js';
 import { Radio } from './radio.js';
 import { Spraak } from './spraak.js';
 import { OEFENINGEN, zetKlaar } from './oefenen.js';
@@ -67,7 +68,7 @@ async function opstart() {
     if (v) { const s = saves.lees().find(q => q.id === v.dataset.verder); if (s) hervat(s); }
   });
   $('#startform').addEventListener('input', e => { if (e.target.type === 'range') e.target.nextElementSibling.textContent = e.target.value; });
-  $('#startform').addEventListener('change', e => { if (e.target.name === 'veld') kiesVeld(e.target.value).catch(stuk); if (e.target.name === 'weer') $('#metarveld').hidden = e.target.value !== 'eigen'; if (e.target.name === 'niveau') { drukteVan(e.target.value); bewaar.zet('niveau', e.target.value); } });
+  $('#startform').addEventListener('change', e => { if (e.target.name === 'positie') $('[name=vertrek]').closest('label').hidden = e.target.value === 'app'; if (e.target.name === 'veld') kiesVeld(e.target.value).catch(stuk); if (e.target.name === 'weer') $('#metarveld').hidden = e.target.value !== 'eigen'; if (e.target.name === 'niveau') { drukteVan(e.target.value); bewaar.zet('niveau', e.target.value); } });
   $('#startform').addEventListener('submit', e => { e.preventDefault(); begin(Object.fromEntries(new FormData(e.target))); });
   document.addEventListener('click', e => { const k = e.target.closest('[data-taal]'); if (k) taalOp(k.dataset.taal); });
   instellingen(); await spraak.kies(bewaar.lees('motor', 'auto'));
@@ -82,7 +83,7 @@ async function metarVoor(keus, eigen) {
   return { metar: maakMetar(veld.icao, nu), verzonnen: true };
 }
 
-const POS = { gnd: 'Ground', twr: 'Tower', beide: 'Ground and Tower' };
+const POS = { gnd: 'Ground', twr: 'Tower', beide: 'Ground and Tower', app: 'Approach' };
 /** Wat het scherm doet als de simulatie iets meldt. */
 const haken = {
   onRadio: r => { r.vlucht.roept = true; radio.piloot(r.vlucht, r.tekst, sim.klok); if (!gekozen || !sim.vlucht(gekozen)?.opFreq) kies(r.vlucht.id); },
@@ -100,10 +101,11 @@ async function begin(keus) {
   combinatie = openBanen(combinatie, +keus.aankomst, +keus.vertrek, (begint.getUTCHours() + Math.round(veld.pos[1] / 15) + 24) % 24);
   if (regel.eenBaan) combinatie = { landing: combinatie.landing.slice(0, 1), start: combinatie.start.slice(0, 1) };
   zetRadio();
-  sim = new Sim({ positie: keus.positie, veld, maatschappijen, weer, combinatie, regel, perUurA: +keus.aankomst, perUurV: +keus.vertrek, begin: begint, ...haken });
+  sim = new (keus.positie === 'app' ? Nadering : Sim)({ positie: keus.positie, veld, maatschappijen, weer, combinatie, regel, perUurA: +keus.aankomst, perUurV: +keus.vertrek, begin: begint, ...haken });
   // Meteen iets te doen: vertrekkers al onderweg en een aankomer op de eindnadering
-  if (+keus.vertrek) { if (sim.ground) { for (const om of regel.eenBaan ? [4] : [4, 25]) { const v = sim.vertrek(); if (v) v.klaarOm = sim.tijd + om; } if (sim.tower) sim.vertrek(.75); } else { sim.vertrek(.8); if (!regel.eenBaan) sim.vertrek(.55); } }
-  if (+keus.aankomst) sim.aankomst(combinatie.landing[0], (sim.tower ? 10 : 4) * NM);
+  if (keus.positie === 'app') { sim.binnen(); sim.volgende = sim.tijd + 90; }
+  else if (+keus.vertrek) { if (sim.ground) { for (const om of regel.eenBaan ? [4] : [4, 25]) { const v = sim.vertrek(); if (v) v.klaarOm = sim.tijd + om; } if (sim.tower) sim.vertrek(.75); } else { sim.vertrek(.8); if (!regel.eenBaan) sim.vertrek(.55); } }
+  if (+keus.aankomst && keus.positie !== 'app') sim.aankomst(combinatie.landing[0], (sim.tower ? 10 : 4) * NM);
   dienst = { id: Date.now().toString(36), veld: keus.veld, naam: veld.naam, positie: keus.positie, niveau: keus.niveau, metar, verzonnen: !!verzonnen };
   speel(t('begonnen', { roep: `${veld.roep} ${POS[sim.positie]}`, landen: combinatie.landing.join(t('en')), starten: combinatie.start.join(t('en')) }));
 }
@@ -124,24 +126,24 @@ function tekenOefening(af) {
 
 async function hervat(s) {
   const { stand, op, ...d } = s; veld = await laadVeld(d.veld); dienst = d; zetRadio();
-  sim = Sim.herstel(stand, { veld, maatschappijen, ...haken }); speel(t('hervat', { roep: `${veld.roep} ${POS[sim.positie]}` }));
+  sim = (stand.positie === 'app' ? Nadering : Sim).herstel(stand, { veld, maatschappijen, ...haken }); speel(t('hervat', { roep: `${veld.roep} ${POS[sim.positie]}` }));
 }
 
 function speel(eersteRegel) {
   const { weer, combinatie, regel } = sim, w = weer.wind;
   $('#start').hidden = true; $('#werk').hidden = false; $('#werk').classList.toggle('eenvoudig', !regel.metar); $('#invoervak').hidden = !regel.typen; document.title = `${veld.icao} ${POS[sim.positie]} – ATC Simulator`;
-  $('#frequentie').textContent = `${veld.roep.toUpperCase()} ${[sim.ground && `GND ${veld.freq.gnd}`, sim.tower && `TWR ${veld.freq.twr}`].filter(Boolean).join('  ')}`;
-  $('#banen').innerHTML = `<i class="t-aankomst" title="${t('landingsbanen')}">ARR ${combinatie.landing.join(' ')}</i><i class="t-vertrek" title="${t('startbanen')}">DEP ${combinatie.start.join(' ')}</i>`;
+  $('#frequentie').textContent = `${veld.roep.toUpperCase()} ${[sim.ground && `GND ${veld.freq.gnd}`, sim.tower && `TWR ${veld.freq.twr}`, sim.positie === 'app' && `APP ${veld.freq.app}`].filter(Boolean).join('  ')}`;
+  $('#banen').innerHTML = `<i class="t-aankomst" title="${t('landingsbanen')}">ARR ${combinatie.landing.join(' ')}</i>${sim.positie === 'app' ? '' : `<i class="t-vertrek" title="${t('startbanen')}">DEP ${combinatie.start.join(' ')}</i>`}`;
   $('#windkort').textContent = `${w.kt < 3 ? 'CALM' : `${w.vrb ? 'VRB' : String(w.richting).padStart(3, '0')}/${String(w.kt).padStart(2, '0')}${w.vlaag ? 'G' + w.vlaag : ''}`}  Q${weer.qnh}`;
   $('#metar').textContent = dienst.metar;
   $('#windbanen').innerHTML = `<dt>ATIS</dt><dd>${atisLetter(sim.begin)}, QNH ${weer.qnh}${dienst.verzonnen ? t('verzonnen') : ''}</dd>`
     + [...new Set([...combinatie.landing, ...combinatie.start])].map(b => { const q = windOpBaan(w, veld.kop(b).koers); return `<dt>${t('baan', { b })}</dt><dd>${q.tegen >= 0 ? t('tegen', { n: q.tegen }) : t('rug', { n: -q.tegen })}, ${t('dwars', { n: q.dwars })}</dd>`; }).join('');
   $('#start').remove(); // het voorbeeld hoeft niet meer mee te tekenen
   // De eigen indeling, los voor de eenvoudige en de volledige werkplek
-  const soort = 'indeling4-' + (regel.metar ? 'vol' : 'eenvoudig');
+  const soort = 'indeling4-' + (sim.positie === 'app' ? 'app-' : '') + (regel.metar ? 'vol' : 'eenvoudig');
   vensters = new Vensters($('#vlak'), [
     { id: 'lijst', el: $('#lijst'), titel: t('lijst'), std: [.008, .06, .255, .5], open: true },
-    { id: 'nadering', el: $('#inzet'), titel: t('nadering'), std: [.008, .57, .255, .42], open: true },
+    { id: 'nadering', el: $('#inzet'), titel: t('nadering'), std: [.008, .57, .255, .42], open: sim.positie !== 'app' },
     { id: 'radio', el: $('#radio'), titel: t('radio'), std: [.742, .06, .25, .3], open: true },
     { id: 'strips', el: $('#strippen'), titel: t('strippen'), std: [.27, .66, .46, .33], open: false },
     { id: 'weer', el: $('#weer'), titel: t('weerAtis'), std: [.742, .38, .25, .24], open: false },
@@ -153,6 +155,7 @@ function speel(eersteRegel) {
     if (v) vensters.toon(v); if (los) vensters.zetLos(los); if (a === 'los') vensters.allesLos(); if (a === 'terug') vensters.terug(); if (a === 'std') { vensters.herstel(); radar.heelVeld(); } vensterKnoppen(); };
   vensterKnoppen(); $('#indeling').hidden = false; $('#indeling').onclick = () => { vensters.herstel(); radar.heelVeld(); $('#toetsen').close(); };
   radar = new Grondradar($('#radar'), veld, { soort: 'grond' }); lucht = new Grondradar($('#lucht'), veld, { soort: 'lucht' }); for (const q of [radar, lucht]) Object.assign(q, { landing: combinatie.landing, start: combinatie.start, onKies: v => kies(v?.id ?? null), onMenu: (v, x, y, doc) => vluchtMenu(doc, x, y, v, sim, k => geef(v, k)) });
+  if (sim.positie === 'app') { radar.ver = true; radar.onKoers = (v, g) => { wens = {}; voer(v, [{ soort: 'koers', graden: g }]); }; }
   radar.heelVeld(); lucht.metLucht(); $('#lijst').onclick = e => { const r = e.target.closest('[data-id]'); if (r) kies(r.dataset.id); };
   spraak.warm(); spraak.bereid().then(goed => { if (!goed) toonFout(); }); bedien(); vorige = performance.now(); draai(); radio.systeem(eersteRegel, sim.klok);
   setInterval(() => { if (!pauze) slaOp(); }, 10000); addEventListener('pagehide', slaOp);
@@ -171,7 +174,7 @@ function beeld(nu) {
   for (const q of vensters.isOpen('nadering') ? [radar, lucht] : [radar]) { q.gekozen = gekozen; q.teken(sim.vluchten, bezet); }
   if (nu - (beeld.traag ?? 0) > 250) {
     beeld.traag = nu;
-    if (vensters.isOpen('strips')) tekenStrippen($('#strippen'), sim, gekozen); if (vensters.isOpen('lijst')) tekenLijst($('#lijst'), sim, gekozen); if (vensters.isOpen('banen')) tekenBanen($('#banenbeeld'), veld, sim, bezet); tekenBalk($('#gekozen'), $('#knoppen'), $('#tip'), sim.vlucht(gekozen), sim);
+    if (vensters.isOpen('strips')) tekenStrippen($('#strippen'), sim, gekozen); if (vensters.isOpen('lijst')) tekenLijst($('#lijst'), sim, gekozen); if (vensters.isOpen('banen')) tekenBanen($('#banenbeeld'), veld, sim, bezet); tekenBalk($('#gekozen'), $('#knoppen'), $('#tip'), sim.vlucht(gekozen), sim, wens);
     $('#klok').textContent = sim.klok.toISOString().slice(11, 19); $('#score').textContent = sim.score;
     if (oefening && !oefening.af) { const { v } = oefening.st; if (oefening.klaar(sim, v, oefening.st)) { oefening.af = 'goed'; tekenOefening('goed'); } else if (oefening.mis?.(sim, v) || !sim.vluchten.includes(v)) { oefening.af = 'mis'; tekenOefening('mis'); } }
     if (meldingTot && nu > meldingTot) { $('#melding').hidden = true; meldingTot = 0; }
@@ -184,9 +187,11 @@ function draai() {
   try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 100)'], { type: 'text/javascript' }))); w.onmessage = () => { const nu = performance.now(); if (nu - vorige > 180) beeld(nu); }; } catch { /* dan alleen als het venster zichtbaar is */ }
 }
 
-function kies(id) { gekozen = id; aanvul(); }
+let wens = {}; // koers, hoogte en snelheid die de speler op de radar aan het instellen is
+function kies(id) { if (id !== wens.id) wens = {}; gekozen = id; aanvul(); }
 /** Een opdracht met een knop, cijfertoets of het menu bij het vliegtuig. */
 function geef(v, k) { if (k && sim.vlucht(v?.id)) voer(v, [k === 'over' ? { soort: 'over', naar: sim.naar(v) } : { soort: k }], true); }
+function stuurWens(v) { const veld_ = { koers: 'graden', hoogte: 'voet', snelheid: 'knopen' }, l = Object.keys(WAARDE).filter(k => wens[k] != null).map(k => ({ soort: k, [veld_[k]]: wens[k] })); wens = {}; if (l.length) voer(v, l); }
 /** Grijze tekst achter wat er getypt is; pijl rechts of Tab neemt hem over. */
 function aanvul() { const i = $('#invoer'); if (!i || !sim) return ''; const heel = vulAan(i.value, sim.vlucht(gekozen), sim); $('#aanvulling').textContent = heel || (i.value ? '' : gekozen ? '' : t('tikEnter')); return heel; }
 
@@ -198,9 +203,12 @@ const toonFout = () => { $('#verstaan').className = 'fout'; $('#verstaan').textC
 /** Voert opdrachten uit voor één vlucht en laat de piloot teruglezen. metWind: de speler noemde de wind. */
 function voer(v, opdrachten, metWind = false) {
   v.roept = false; kies(v.id); let zin = null, ok = true;
+  opdrachten = opdrachten.map(o => o.soort === 'koers' && !o.kant ? { ...o, kant: ((o.graden - v.koers + 540) % 360) - 180 < 0 ? 'left' : 'right' } : o);
   const gezegd = opdrachten.map(o => atcZin({ ...o, baan: o.baan ?? (v.wachtOp != null ? veld.banen[v.wachtOp].a : v.baan) }, v, sim)).join(', ');
   radio.atc(`${roep(v)}, ${gezegd}`, sim.klok);
-  for (const o of opdrachten) { const r = sim.opdracht(v, { ...o, metWind }); zin = r.zin; if (!r.ok) { ok = false; break; } }
+  const slot = `, ${roep(v)}`, delen = [];
+  for (const o of opdrachten) { const r = sim.opdracht(v, { ...o, metWind }); if (!r.ok) { ok = false; zin = r.zin; break; } delen.push(r.zin.endsWith(slot) ? r.zin.slice(0, -slot.length) : r.zin); }
+  if (ok) zin = delen.length > 1 ? delen.map((d, i) => i ? d[0].toLowerCase() + d.slice(1) : d).join(', ') + slot : delen[0].includes(roep(v)) ? delen[0] : delen[0] + slot;
   setTimeout(() => radio.piloot(v, zin, sim.klok), 700);
   return ok;
 }
@@ -222,7 +230,12 @@ function zin(zinnen, gesproken) {
 /* ── bediening ── */
 function bedien() {
   $('#strippen').addEventListener('click', e => { const s = e.target.closest('.strip'); if (s) kies(s.dataset.id); });
-  $('#knoppen').addEventListener('click', e => { const k = e.target.closest('[data-o]'); if (k) geef(sim.vlucht(gekozen), k.dataset.o); });
+  $('#knoppen').addEventListener('click', e => { const k = e.target.closest('[data-o]'); if (k) geef(sim.vlucht(gekozen), k.dataset.o);
+    const v = sim.vlucht(gekozen), w = e.target.closest('[data-w]'); if (!v) return;
+    if (w) { const k = w.dataset.w, [st, lo, hi] = WAARDE[k]; let n = wensVan(v, wens, k) + st * w.dataset.r; n = k === 'koers' ? (Math.round(n / 10) * 10 + 360) % 360 || 360 : Math.max(lo, Math.min(hi, n)); wens = { ...(wens.id === v.id ? wens : {}), id: v.id, [k]: n }; beeld.traag = 0; }
+    if (e.target.closest('[data-stuur]')) stuurWens(v);
+    if (e.target.closest('[data-advies]')) { const a = sim.advies(v); if (a?.o) { const { tekst, waarden, o, ...rest } = a; wens = {}; voer(v, [{ soort: o, ...rest }]); } }
+  });
   const inv = $('#invoer'), log = []; let plek = 0; inv.addEventListener('input', aanvul);
   inv.addEventListener('keydown', e => {
     const heel = aanvul();
@@ -250,6 +263,7 @@ function bedien() {
     if (e.target.closest('input, select, dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (sim.regel.typen && /^[a-z]$/i.test(e.key)) { window.focus(); $('#invoer').focus(); }
     else if (e.key === 'Escape') { if (!$('#schermkeuze').hidden) toonSchermen(false); else kies(null); }
+    else if (e.key === 'Enter' && wens.id && sim.vlucht(wens.id)) stuurWens(sim.vlucht(wens.id));
     else if (/^[1-6]$/.test(e.key)) $('#knoppen').querySelectorAll('[data-o]')[e.key - 1]?.click();
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = [...$('#lijst').querySelectorAll('button:not(.stil)')].map(s => s.dataset.id); if (l.length) { const i = l.indexOf(gekozen); kies(l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1) + (i < 0 && e.key === 'ArrowUp' ? 1 : 0)) % l.length]); } }
   }, true);
@@ -307,3 +321,4 @@ function stuk(f) {
 }
 addEventListener('error', e => { if (e.error) stuk(e.error); }); addEventListener('unhandledrejection', e => stuk(e.reason));
 opstart().catch(stuk);
+if (navigator.serviceWorker && location.protocol === 'https:') navigator.serviceWorker.register('werker.js').catch(() => {});

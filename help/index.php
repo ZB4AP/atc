@@ -12,6 +12,7 @@ require dirname(__DIR__) . '/inc/versie.php';
 <base href="../">
 <meta name="description" content="How to talk to pilots, every instruction with an example, all airline callsigns and a practice session for each function.">
 <meta name="theme-color" content="#0a1a2b">
+<link rel="icon" href="beeld/icoon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css?v=<?= $versie ?>">
 <link rel="stylesheet" href="css/help.css?v=<?= $versie ?>">
 <script type="importmap"><?= json_encode(['imports' => array_combine(array_map(fn($k) => $k, array_keys($map)), $map)], JSON_UNESCAPED_SLASHES) ?></script>

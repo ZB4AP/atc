@@ -94,8 +94,21 @@ export function vindVlucht(l, vluchten) {
   return null;
 }
 
+/** Getal in een stuk zin: "three thousand five hundred", "two four zero", "3000". */
+export function getal(l) {
+  let som = 0, deel = '', iets = false;
+  for (const { w, c } of cijfers(l)) {
+    if (w === 'thousand' || w === 'hundred') { som += +(deel || 1) * (w === 'thousand' ? 1000 : 100); deel = ''; iets = true; } else if (c !== null) { deel += c; iets = true; } else if (iets) break;
+  }
+  return iets ? som + +(deel || 0) : null;
+}
+
 /** Opdrachten: [soort, patroon]. De volgorde telt: "cancel take-off" moet vóór "take-off". */
 const PATROON = [
+  ['ils', /\bclear(ed)?( for| to| 4| 2)?( the)? (i ?l ?s|ils|approach)( approach)?( runway)?\b/],
+  ['koers', /\b((turn |fly |continue )?(left |right )?(to )?(present )?heading|turn (left|right))\b/],
+  ['hoogte', /\b(descend|climb|maintain)( and maintain)?( to| 2)?( altitude)?\b/],
+  ['snelheid', /\b(reduce|increase|maintain)?( to)? ?speed( to)?\b/],
   ['stop', /\b(cancel (the )?takeoff( clearance)?|stop immediately|abort( takeoff)?|reject takeoff)\b/],
   ['start', /\b(clear(ed)?( for| 4)?( immediate)? takeoff|cleared takeoff|cto)\b/],
   ['oplijnen', /\b(lineup( and wait)?|line a pen wait|luaw|lu)\b/],
@@ -153,9 +166,13 @@ export function vertaal(zin, vluchten, banen = [], namen = []) {
     const m = re.exec(over); if (!m) continue;
     if (soort === 'wacht' && /short/.test(m[0]) && gevonden.some(q => q.soort === 'taxi')) continue; // "taxi to runway 24, hold short" is één klaring
     const o = { soort, plek: plat.indexOf(m[0]) };
+    if (['koers', 'hoogte', 'snelheid'].includes(soort)) {
+      const eind = o.plek + m[0].length, n = getal(plat.slice(eind).trim().split(' ')); if (n === null) continue;
+      if (soort === 'koers') { o.graden = n; const k = /left|right/.exec(m[0]); if (k) o.kant = k[0]; } else if (soort === 'hoogte') o.voet = n < 200 ? n * 100 : n; else o.knopen = n;
+    }
     if (soort === 'voorrang') { const w = plat.slice(o.plek + m[0].length).trim().split(' '), q = vindVlucht(w, vluchten.filter(q => q !== v.vlucht)); if (q) o.id = q.vlucht.id; } if (soort === 'over') o.naar = m[2] === 'radar' || m[2] === 'arrival' ? 'approach' : m[2];
     if (soort === 'kruisen') { const b = vindBaan(cijfers(plat.slice(o.plek).split(' ')), banen); if (b) o.baan = b; }
-    if (baan && !o.baan && soort !== 'over' && soort !== 'door' && soort !== 'doorstart') o.baan = baan;
+    if (baan && !o.baan && !['koers', 'hoogte', 'snelheid'].includes(soort) && soort !== 'over' && soort !== 'door' && soort !== 'doorstart') o.baan = baan;
     if (soort === 'taxi' || soort === 'binnen') { const via = vindVia(rest, namen); if (via.length) o.via = via; }
     gevonden.push(o); over = over.replace(m[0], ' '.repeat(m[0].length));
   }

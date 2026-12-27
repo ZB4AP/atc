@@ -93,7 +93,7 @@ body.los{display:flex;height:100vh;background:var(--vloer);font:14px/1.5 var(--m
 #inzet,#banenpaneel{position:relative}
 
 #lijst{overflow:auto;padding:0 4px 8px;scrollbar-width:thin;scrollbar-color:var(--rand) transparent}
-#lijst h3{margin:6px 0 2px;padding:0 7px;font:inherit;color:var(--dof)}#lijst ul{list-style:none;padding:0}#lijst section+section{margin-top:12px}#lijst .leeg{padding:0 7px;color:var(--rand)}
+#lijst h3{white-space:pre;margin:6px 0 2px;padding:0 7px;font:inherit;color:var(--dof)}#lijst ul{list-style:none;padding:0}#lijst section+section{margin-top:12px}#lijst .leeg{padding:0 7px;color:var(--rand)}
 #lijst button{display:block;width:100%;height:23px;padding:0 7px;border:0;border-radius:0;background:none;text-align:left;font:inherit;line-height:23px;white-space:pre;overflow:hidden;color:var(--kleur)}
 #lijst .A{--kleur:var(--aankomst)}#lijst .V{--kleur:var(--vertrek)}#lijst em{font-style:normal;color:#fff}#lijst .stil{opacity:.62}
 #lijst button:hover{background:var(--verhoogd)}#lijst .roept{box-shadow:inset 3px 0 0 var(--letop)}
@@ -123,6 +123,7 @@ body.los{display:flex;height:100vh;background:var(--vloer);font:14px/1.5 var(--m
 #knoppen{display:flex;flex-wrap:wrap;gap:0 2px;font-size:15px}#invoervak[hidden]~#knoppen{flex:1}
 #knoppen button{height:46px;padding:0 13px;white-space:nowrap}#knoppen button:hover,#ptt:hover{background:var(--verhoogd)}
 #knoppen .gevaar,.vluchtmenu .gevaar{color:var(--conflict)}#knoppen .goed,#knoppen .goed:hover{background:var(--vrij);color:var(--vloer);font-weight:700}#knoppen .goed kbd{color:inherit}#knoppen .stil,.vluchtmenu .stil{color:var(--dof);font-size:14px}
+#knoppen .stap{display:flex;align-items:center;margin-right:10px;color:var(--dof)}#knoppen .stap b{min-width:46px;text-align:center;color:#fff}#knoppen .stap b.nieuw{color:var(--aankomst)}#knoppen .stap button{padding:0 11px;font-size:19px;color:var(--aankomst)}
 #ptt{flex:none;margin-left:auto;display:flex;align-items:center;height:46px;padding:0 14px;user-select:none;touch-action:none}#ptt i{width:10px;height:10px;margin-right:10px;border-radius:50%;background:var(--rand)}
 #werk #ptt.aan{background:var(--conflict);color:#2a0606}#ptt.aan i,#ptt.aan kbd{color:inherit}#ptt.aan i{background:#2a0606}#ptt.open i,#ptt.bezig i{background:var(--letop)}
 #werk.eenvoudig #knoppen{font-size:17px}#werk.eenvoudig #balk{min-height:62px}

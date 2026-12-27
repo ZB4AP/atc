@@ -91,3 +91,11 @@ test('taxi via: alleen namen die het veld kent', () => {
   const V = [{ id: 'BAW12', maat: 'BAW', nr: '12', roep: 'Speedbird' }], o = vertaal('Speedbird one two taxi to holding point runway two seven left via alfa bravo five cross runway two seven right', V, ['27L', '27R'], ['A', 'B', 'B5']).opdrachten;
   assert.deepEqual(o, [{ soort: 'taxi', baan: '27L', via: ['A', 'B5'] }, { soort: 'kruisen', baan: '27R' }]);
 });
+
+test('radar: koers, hoogte, snelheid en ILS in één zin', () => {
+  const V = [{ id: 'KLM94X', maat: 'KLM', nr: '94X', roep: 'KLM' }], lees = z => vertaal(z, V, ['18R', '06']).opdrachten;
+  assert.deepEqual(lees('KLM niner four x-ray turn left heading two four zero descend to three thousand feet reduce speed one eight zero knots'), [{ soort: 'koers', graden: 240, kant: 'left' }, { soort: 'hoogte', voet: 3000 }, { soort: 'snelheid', knopen: 180 }]);
+  assert.deepEqual(lees('KLM94X heading 060 cleared ILS approach runway 18R'), [{ soort: 'koers', graden: 60 }, { soort: 'ils', baan: '18R' }]);
+  assert.deepEqual(lees('KLM94X descend and maintain two thousand five hundred'), [{ soort: 'hoogte', voet: 2500 }]);
+  assert.deepEqual(lees('KLM94X contact tower'), [{ soort: 'over', naar: 'tower' }]);
+});

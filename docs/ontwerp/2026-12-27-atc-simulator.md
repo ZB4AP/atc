@@ -139,3 +139,11 @@ Elke stap is speelbaar en staat op de site:
 - **Accounts:** in MySQL of MariaDB, met goedkeuring door de beheerder.
 - **Geen 3D-beeld:** het uitzicht uit de toren en de camera's vervallen. De grondradar is het basisscherm; naderingsradar, strippen, radio, lijst, weer en banen liggen er als vensters overheen.
 - **Losse vensters:** elk scherm kan een eigen browservenster worden, ook op een tweede beeldscherm. Alle toetsen, ook de spreektoets, werken in elk venster. Sluiten zet het scherm terug in het hoofdvenster.
+
+## Aanvulling: richting 4, Ground en Tower samen, twaalf velden
+
+- Ontwerp: alles staat op één donker radarscherm, met lijsten in vaste letter en een opdrachtregel onderin. Panelen hebben geen kader tot je ze aanwijst en kunnen elk als browservenster los.
+- Werking naar Tower! Simulator (handleidingen van FeelThere en de forums op Steam): klikken kiest, de opdrachtregel vult aan, dubbelklikken op een toestel opent de opdrachten daar, labels zijn te verslepen, de gate van een gekozen aankomst licht op.
+- De speler is standaard Ground en Tower tegelijk: van push en start tot "contact departure".
+- Klachten van spelers die hier opgelost zijn: "give way" bestaat, kruisen mag in één adem met de taxiopdracht, "taxi via" wordt verstaan, en geen toestel blijft voorgoed vaststaan.
+- Schiphol en Brussel hebben in de bron geen taxibaannamen; daar kiest de piloot zelf de route. De gatenummers van Brussel zijn niet de echte. Frankfurt landt alleen op 25R of 07L, omdat de bron geen afritten van 25L heeft.

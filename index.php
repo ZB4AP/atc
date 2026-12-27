@@ -14,6 +14,9 @@ require __DIR__ . '/inc/versie.php';
 <title>ATC Simulator</title>
 <meta name="description" content="Air traffic control simulator: run the tower at Amsterdam Schiphol with your voice, the buttons or the keyboard.">
 <meta name="theme-color" content="#0a1a2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="beeld/icoon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="beeld/icoon-192.png">
 <link rel="stylesheet" href="css/app.css?v=<?= $versie ?>">
 <script type="importmap"><?= json_encode(['imports' => $map], JSON_UNESCAPED_SLASHES) ?></script>
 </head>
@@ -67,7 +70,7 @@ require __DIR__ . '/inc/versie.php';
         <label><input type="radio" name="positie" value="beide" checked><span><b>Ground + Tower</b><i data-t="beideUitleg"></i></span></label>
         <label><input type="radio" name="positie" value="gnd"><span><b>Ground</b><i data-t="groundUitleg"></i></span></label>
         <label><input type="radio" name="positie" value="twr"><span><b>Tower</b><i data-t="towerUitleg"></i></span></label>
-        <label><input type="radio" name="positie" disabled><span><b>Radar</b><i data-t="volgt"></i></span></label>
+        <label><input type="radio" name="positie" value="app"><span><b>Radar</b><i data-t="radarUitleg"></i></span></label>
       </div>
     </fieldset>
 
