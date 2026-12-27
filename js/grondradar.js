@@ -18,6 +18,8 @@ export class Grondradar {
     if (!vast) this.#bedien();
   }
 
+  /** Heeft de grondradar het hele scherm (geen vensters eroverheen)? */
+  zetVrij(vrij) { if (vrij !== this.vrij) { this.vrij = vrij; if (this.stand === 'heel') this.heelVeld(); } }
   /** Volgt de maat van het canvas, ook als het in een ander browservenster staat. Heeft de speler niet zelf gezoomd, dan past het beeld zich aan. */
   #maat() {
     const b = this.canvas.clientWidth, h = this.canvas.clientHeight, d = this.canvas.ownerDocument.defaultView?.devicePixelRatio || 1; if (b === this.b && h === this.h && d === this.d) return;
@@ -28,7 +30,7 @@ export class Grondradar {
     this.stand = 'heel';
     const [x0, y0, x1, y1] = this.kader; this.#pas(x0, y0, x1, y1);
     // De grondradar is het hele scherm; het veld komt in het deel dat de vensters vrijlaten
-    if (this.soort === 'grond' && this.b > 820) { const l = this.b * .285, o = this.h * .385, b = this.b - l, h = this.h - o; this.s = Math.min((b - 110) / (x1 - x0), (h - 92) / (y1 - y0)); this.cx = (x0 + x1) / 2 - l / 2 / this.s; this.cy = (y0 + y1) / 2 - o / 2 / this.s; } }
+    if (this.soort === 'grond' && this.vrij !== true && this.b > 820) { const l = this.b * .285, o = this.h * .385, b = this.b - l, h = this.h - o; this.s = Math.min((b - 110) / (x1 - x0), (h - 92) / (y1 - y0)); this.cx = (x0 + x1) / 2 - l / 2 / this.s; this.cy = (y0 + y1) / 2 - o / 2 / this.s; } }
   /** Veld met de eindnadering van de landingsbanen in beeld. */
   metLucht() {
     this.stand = 'lucht';

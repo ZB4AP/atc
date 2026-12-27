@@ -61,7 +61,7 @@ legend{padding:0;margin-bottom:8px;font-weight:700}
 
 /* ── werkplek ── */
 #werk{height:100dvh;overflow:hidden;display:grid;grid-template:44px minmax(0,1fr) auto/minmax(0,1fr)}
-#kop{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--paneel);border-bottom:1px solid var(--rand);font-size:14px;white-space:nowrap;min-width:0;overflow:auto hidden;scrollbar-width:none}
+#kop{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px;background:var(--paneel);border-bottom:1px solid var(--rand);font-size:14px;white-space:nowrap;min-width:0;overflow:auto hidden;scrollbar-width:none}
 #kop b{font-weight:700}#positienaam{display:none}
 #kop .plek{display:flex;gap:8px;align-items:baseline}
 #kop .plek span{color:var(--dof)}
@@ -71,7 +71,7 @@ legend{padding:0;margin-bottom:8px;font-weight:700}
 #kop .banen i{font-style:normal}
 .t-vertrek{color:var(--vertrek)}.t-aankomst{color:var(--aankomst)}.t-dof{color:var(--dof)}
 #kop .rechts{margin-left:auto;display:flex;align-items:center;gap:5px}
-#kop button{height:28px;padding:0 8px;font-size:13px;border:1px solid var(--rand);border-radius:var(--r);background:var(--vloer)}
+#kop button{height:28px;padding:0 7px;font-size:13px;border:1px solid var(--rand);border-radius:var(--r);background:var(--vloer)}
 #kop button:hover,#kop button[aria-pressed=true]{background:var(--verhoogd);border-color:var(--dof)}
 #score{min-width:44px;text-align:right;font-weight:700}
 

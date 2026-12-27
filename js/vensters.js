@@ -32,6 +32,8 @@ export class Vensters {
   herstel() { this.terug(); for (const v of this.l.values()) { v.plek = [...v.std]; v.open = v.openStd; v.scherm = null; delete v.oud; } this.zet(); this.#klaar(); }
   stand() { return Object.fromEntries([...this.l.values()].map(v => [v.id, { plek: v.plek, open: v.open, z: v.z, scherm: v.scherm }])); }
   /* ── losse browservensters ── */
+  /** Staat er geen enkel venster over de grondradar heen? */
+  get leeg() { return [...this.l.values()].every(v => !v.open || v.los); }
   get aantalLos() { return [...this.l.values()].filter(v => v.los).length; }
   /** Zoekt een element in de losse vensters. */
   zoek(s) { for (const v of this.l.values()) if (v.los) { const e = v.el.matches(s) ? v.el : v.el.querySelector(s); if (e) return e; } return null; }

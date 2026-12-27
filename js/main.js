@@ -138,6 +138,7 @@ function beeld(nu) {
   const dt = Math.min(.25, (nu - vorige) / 1000); vorige = nu;
   if (!pauze) { rest += dt * snel; let n = 0; while (rest >= .25 && n++ < 40) { sim.stap(.25); rest -= .25; } }
   const bezet = new Set(sim.vluchten.filter(v => v.opBaan != null).map(v => v.opBaan));
+  radar.zetVrij(vensters.leeg);
   for (const q of vensters.isOpen('nadering') ? [radar, lucht] : [radar]) { q.gekozen = gekozen; q.teken(sim.vluchten, bezet); }
   if (nu - (beeld.traag ?? 0) > 250) {
     beeld.traag = nu;
