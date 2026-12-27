@@ -121,6 +121,7 @@ const PATROON = [
   ['taxi', /\btaxi\b/],
   ['door', /\b(continue( approach)?|ca)\b/],
   ['kruisen', /\b(cross(ing)?|x|back ?track(ing)?)\b/],
+  ['verwacht', /\b(expect(ing)?|plan for|departure from|departing from)\b/],
   ['kortvoor', /\b(hold|holding|whole|old) short( of)?\b/],
   ['wacht', /\b(hold position|hold|hp)\b/],
   ['over', /\b(contact|monitor)\s+(departure|ground|approach|arrival|radar|tower)\b/]
@@ -162,7 +163,7 @@ export function vertaal(zin, vluchten, banen = [], namen = []) {
   if (!v) return { fout: 'roepnaam', tekst };
   const rest = l.slice(v.na), t = cijfers(rest), plat = t.map(q => q.c !== null && TWIJFEL.has(q.w) ? q.c : q.w).join(' ');
   // De baan van de klaring zelf, dus niet die na "cross" of "hold short of"
-  const baan = vindBaan(cijfers(plat.replace(/\b(cross(ing)?|(hold|holding|whole|old) short)\b.*?(?=\b(taxi|contact|lineup|line|cleared?|then)\b|$)/g, ' ').split(' ').filter(Boolean)), banen), gevonden = [];
+  const baan = vindBaan(cijfers(plat.replace(/\b(cross(ing)?|expect(ing)?|plan for|(hold|holding|whole|old) short)\b.*?(?=\b(taxi|contact|lineup|line|cleared?|then)\b|$)/g, ' ').split(' ').filter(Boolean)), banen), gevonden = [];
   let over = plat;
   for (const [soort, re] of PATROON) {
     const m = re.exec(over); if (!m) continue;
@@ -177,6 +178,7 @@ export function vertaal(zin, vluchten, banen = [], namen = []) {
       if (soort === 'koers') { o.graden = n; const k = /left|right/.exec(m[0]); if (k) o.kant = k[0]; } else if (soort === 'hoogte') o.voet = n < 200 ? n * 100 : n; else o.knopen = n;
     }
     if (soort === 'voorrang') { const w = plat.slice(o.plek + m[0].length).trim().split(' '), q = vindVlucht(w, vluchten.filter(q => q !== v.vlucht)); if (q) o.id = q.vlucht.id; } if (soort === 'over') o.naar = m[2] === 'radar' || m[2] === 'arrival' ? 'approach' : m[2];
+    if (soort === 'verwacht') { o.baan = vindBaan(cijfers(plat.slice(o.plek).split(' ')), banen); if (!o.baan) continue; }
     if (soort === 'kruisen') { const b = vindBaan(cijfers(plat.slice(o.plek).split(' ')), banen); if (b) o.baan = b; }
     if (baan && !o.baan && !['koers', 'hoogte', 'snelheid'].includes(soort) && soort !== 'over' && soort !== 'door' && soort !== 'doorstart') o.baan = baan;
     if (soort === 'taxi' || soort === 'binnen') { const via = vindVia(rest, namen); if (via.length) o.via = via; }

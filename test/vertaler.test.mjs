@@ -113,3 +113,10 @@ test('hold short of een baan of taxibaan, los en in de taxiklaring', () => {
   assert.equal(h('KLM1234 taxi to runway 24 hold short'), 'taxi:24');
   assert.equal(h('KLM1234 hold short'), 'wacht'); assert.equal(h('KLM1234 hold position'), 'wacht');
 });
+
+test('zelf een startbaan aanwijzen', () => {
+  assert.equal(s('KLM1234 push and start approved, expect runway 36L'), 'KLM1234 push verwacht:36L');
+  assert.equal(s('KLM one two three four push and start approved expect runway two four'), 'KLM1234 push verwacht:24');
+  assert.equal(s('KLM1234 expect runway 18 left'), 'KLM1234 verwacht:18L');
+  assert.equal(s('KLM1234 taxi to holding point runway 24'), 'KLM1234 taxi:24');
+});

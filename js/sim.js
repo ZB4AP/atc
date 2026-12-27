@@ -1,5 +1,6 @@
 /* De simulatie voor de posities Ground, Tower of allebei; wat de speler niet doet, doet de computer: verkeer, fasen per vlucht, opdrachten en score. Kent geen scherm en draait ook in Node.
  * Eenheden: meters, seconden, m/s; hoogte in voet boven het veld. */
+import { windOpBaan } from './weer.js';
 import { NM } from './veld.js';
 import { roep, baanTekst, gateTekst, pilootZin, taxibaanTekst } from './tekst.js';
 
@@ -34,6 +35,7 @@ export class Sim {
   /** Maakt een simulatie uit een bewaarde stand. rest: veld, maatschappijen, onRadio en onGebeurd. */
   static herstel(s, rest) {
     const v = q => ({ ...q, kruisVrij: new Set(q.kruisVrij) }), z = new Sim({ ...rest, combinatie: s.combinatie, weer: s.weer, perUurA: s.perUurA, perUurV: s.perUurV, regel: s.regel, positie: s.positie, samen: s.samen, geparkeerd: s.geparkeerd, begin: new Date(s.begin) });
+    for (const q of s.vluchten) if (q.soort === 'V' && q.baan) z.actief.add(z.veld.kop(q.baan).baan); // ook banen die de speler zelf aanwees
     Object.assign(z, { tijd: s.tijd, score: s.score, regels: s.regels, teller: s.teller, laatsteStart: s.laatsteStart, gemeld: new Set(s.gemeld), vluchten: s.vluchten.map(v), terug: s.terug.map(q => ({ om: q.om, v: v(q.v) })) });
     z.volgendVertrek = s.volgendVertrek ?? Infinity; z.volgendeAankomst = Object.fromEntries(Object.entries(s.volgendeAankomst).map(([b, t]) => [b, t ?? Infinity])); // JSON kent geen oneindig
     return z;
@@ -131,6 +133,11 @@ export class Sim {
     // Kruisen mag ook vooraf, in één adem met de taxiklaring
     if (o.soort === 'kruisen' && this.ground && v.wachtOp == null && v.soort && ['push', 'taxi', 'taxiin'].includes(v.fase) && this.veld.kop(o.baan)) { const b = this.veld.kop(o.baan).baan; if (!v.route.slice(v.ri).some(n => this.veld.baanVan(n) === b)) return { ok: false, zin: `Negative, ${baanTekst(o.baan)} is not on our route, ${ik}` }; v.kruisVrij.add(b); if (v.vastVoor?.baan === b) v.vastVoor = null; return { ok: true, zin: pilootZin(o, v, this) }; }
     if (o.soort === 'kortvoor') return this.#kortvoor(v, o, ik);
+    // Een andere startbaan: "expect runway 27R", of meteen in de push- of taxiklaring
+    if (o.soort === 'verwacht' || ['push', 'taxi'].includes(o.soort) && o.baan && o.baan !== v.baan && mag.includes(o.soort)) {
+      const niet = this.#naarBaan(v, o.baan); if (niet) return { ok: false, zin: niet === 'unable' ? `Unable, ${ik}` : niet.startsWith('say') ? `Say again the runway, ${ik}` : `Negative, ${niet}, ${ik}` };
+      if (o.soort === 'verwacht') return { ok: true, zin: pilootZin(o, v, this) };
+    }
     if (!mag.includes(o.soort)) return { ok: false, zin: `Unable, ${ik}` };
     const verwacht = v.wachtOp != null ? [this.veld.banen[v.wachtOp].a, this.veld.banen[v.wachtOp].b] : [v.baan];
     if (o.baan && !['wacht', 'verder', 'voorrang', 'binnen', 'push', 'over'].includes(o.soort) && !verwacht.includes(o.baan)) return { ok: false, zin: `Confirm ${baanTekst(verwacht[0])}, ${ik}` };
@@ -163,6 +170,26 @@ export class Sim {
     return { ok: true, zin: pilootZin({ ...o, baan: o.soort === 'kruisen' ? verwacht[0] : o.baan }, v, this) };
   }
 
+  /** Waarom deze vlucht niet van deze baan kan starten, of null als het wel kan. */
+  #startNiet(v, naam) {
+    const k = this.veld.kop(naam); if (!k || !this.veld.oprit(naam)) return 'say again the runway';
+    if ((this.veld.alleenLanding ?? []).includes(naam)) return `${baanTekst(naam)} is for landing only`;
+    if (this.weer.wind && windOpBaan(this.weer.wind, k.koers).tegen < -10) return `too much tailwind on ${baanTekst(naam)}`;
+    return k.lengte < Math.min(v.zog === 'H' ? 2200 : 1500, this.veld.kop(v.baan).lengte) ? `${baanTekst(naam)} is too short for us` : null;
+  }
+  /** Andere banen waar deze vertrekker heen kan, de meeste wind tegen eerst. */
+  andereBanen(v) {
+    if (v.soort !== 'V' || !['gate', 'push', 'taxi'].includes(v.fase)) return []; const w = this.weer.wind, tegen = b => (this.combinatie.start.includes(b) ? 100 : 0) + (w ? windOpBaan(w, this.veld.kop(b).koers).tegen : 0);
+    return this.veld.baannamen.filter(b => b !== v.baan && tegen(b) >= 0 && !this.#startNiet(v, b)).sort((a, b) => tegen(b) - tegen(a)).slice(0, 3);
+  }
+  /** De speler wijst zelf een startbaan aan. Geeft null als het gelukt is, anders de reden. */
+  #naarBaan(v, naam) {
+    if (naam === v.baan) return null; if (v.soort !== 'V' || !this.ground || !['gate', 'push', 'taxi'].includes(v.fase) || v.wachtOp != null || v.opBaan != null) return 'unable';
+    const niet = this.#startNiet(v, naam); if (niet) return niet;
+    const oprit = this.veld.oprit(naam), rijdt = v.fase === 'taxi' && v.ri < v.route.length, van = v.route[rijdt ? v.ri : Math.max(0, v.ri - 1)], pad = this.veld.route(van, oprit.n); if (!pad) return 'unable';
+    v.route = rijdt ? [v.route[v.ri - 1], ...pad] : pad; v.ri = 1; v.oprit = oprit; v.baan = naam; v.vastVoor = null; v.kruisVrij.clear();
+    const sids = this.veld.sids[naam] ?? []; v.sid = sids.length ? sids[Math.floor(this.kans() * sids.length)] : ''; this.actief.add(this.veld.kop(naam).baan); return null;
+  }
   /** "Hold short of": stoppen voor een baan (tot "cross") of voor een taxibaan (tot "continue taxi"). */
   #kortvoor(v, o, ik) {
     if (!this.mijn(v) || !v.route) return { ok: false, zin: `Unable, ${ik}` };

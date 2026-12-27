@@ -208,7 +208,7 @@ function speel(eersteRegel) {
   const keuze = $('#schermkeuze'); keuze.onclick = e => { const k = e.target.closest('button'); if (!k) return; const { v, los, a } = k.dataset;
     if (v) vensters.toon(v); if (los) vensters.zetLos(los); if (a === 'los') vensters.allesLos(); if (a === 'terug') vensters.terug(); if (a === 'std') { vensters.herstel(); radar.heelVeld(); } vensterKnoppen(); };
   vensterKnoppen(); $('#indeling').hidden = false; $('#indeling').onclick = () => { vensters.herstel(); radar.heelVeld(); $('#toetsen').close(); };
-  radar = new Grondradar($('#radar'), veld, { soort: 'grond' }); lucht = new Grondradar($('#lucht'), veld, { soort: 'lucht' }); for (const q of [radar, lucht]) Object.assign(q, { landing: combinatie.landing, start: combinatie.start, mijn: v => sim.mijn(v), onKies: v => kies(v?.id ?? null), onMenu: (v, x, y, doc) => vluchtMenu(doc, x, y, v, sim, k => geef(v, k)) });
+  radar = new Grondradar($('#radar'), veld, { soort: 'grond' }); lucht = new Grondradar($('#lucht'), veld, { soort: 'lucht' }); for (const q of [radar, lucht]) Object.assign(q, { landing: combinatie.landing, start: combinatie.start, mijn: v => sim.mijn(v), onKies: v => kies(v?.id ?? null), onMenu: (v, x, y, doc) => vluchtMenu(doc, x, y, v, sim, (k, b) => geef(v, k, b)) });
   if (sim.positie === 'app') { $('#tabs [data-tab=nadering]').hidden = true; radar.ver = true; radar.onKoers = (v, g) => { wens = {}; voer(v, [{ soort: 'koers', graden: g }]); }; }
   radar.heelVeld(); lucht.metLucht(); $('#lijst').onclick = e => { const r = e.target.closest('[data-id]'); if (r) kies(r.dataset.id); };
   spraak.warm(); spraak.bereid().then(goed => { if (!goed) toonFout(); }); bedien(); vorige = performance.now(); draai(); radio.systeem(eersteRegel, sim.klok);
@@ -249,7 +249,7 @@ function draai() {
 let wens = {}; // koers, hoogte en snelheid die de speler op de radar aan het instellen is
 function kies(id) { if (id !== wens.id) wens = {}; gekozen = id; aanvul(); }
 /** Een opdracht met een knop, cijfertoets of het menu bij het vliegtuig. */
-function geef(v, k) { if (k && sim.vlucht(v?.id)) voer(v, [k === 'over' ? { soort: 'over', naar: sim.naar(v) } : { soort: k }], true); }
+function geef(v, k, baan) { if (k && sim.vlucht(v?.id)) voer(v, [k === 'over' ? { soort: 'over', naar: sim.naar(v) } : { soort: k, ...(baan ? { baan } : {}) }], true); }
 function stuurWens(v) { const veld_ = { koers: 'graden', hoogte: 'voet', snelheid: 'knopen' }, l = Object.keys(WAARDE).filter(k => wens[k] != null).map(k => ({ soort: k, [veld_[k]]: wens[k] })); wens = {}; if (l.length) voer(v, l); }
 /** Grijze tekst achter wat er getypt is; pijl rechts of Tab neemt hem over. */
 function aanvul() { const i = $('#invoer'); if (!i || !sim) return ''; const heel = vulAan(i.value, sim.vlucht(gekozen), sim); $('#aanvulling').textContent = heel || (i.value ? '' : gekozen ? '' : t('tikEnter')); return heel; }
@@ -274,6 +274,7 @@ function voer(v, opdrachten, metWind = false) {
 function doeOpdrachten(v, opdrachten, metWind) {
   let zin = null, ok = true; const slot = `, ${roep(v)}`, delen = [];
   for (const o of opdrachten) { const r = sim.opdracht(v, { ...o, metWind }); if (!r.ok) { ok = false; zin = r.zin; break; } delen.push(r.zin.endsWith(slot) ? r.zin.slice(0, -slot.length) : r.zin); }
+  if (v.soort === 'V' && radar && !radar.start.includes(v.baan)) radar.start = lucht.start = [...radar.start, v.baan]; // een baan die de speler zelf aanwees
   if (ok) zin = delen.length > 1 ? delen.map((d, i) => i ? d[0].toLowerCase() + d.slice(1) : d).join(', ') + slot : delen[0].includes(roep(v)) ? delen[0] : delen[0] + slot;
   return { zin, ok };
 }
@@ -319,7 +320,7 @@ async function rondAf() {
 /* ── bediening ── */
 function bedien() {
   $('#strippen').addEventListener('click', e => { const s = e.target.closest('.strip'); if (s) kies(s.dataset.id); });
-  $('#knoppen').addEventListener('click', e => { const k = e.target.closest('[data-o]'); if (k) geef(sim.vlucht(gekozen), k.dataset.o);
+  $('#knoppen').addEventListener('click', e => { const k = e.target.closest('[data-o]'); if (k) geef(sim.vlucht(gekozen), k.dataset.o, k.dataset.baan);
     const v = sim.vlucht(gekozen), w = e.target.closest('[data-w]'); if (!v) return;
     if (w) { const k = w.dataset.w, [st, lo, hi] = WAARDE[k]; let n = wensVan(v, wens, k) + st * w.dataset.r; n = k === 'koers' ? (Math.round(n / 10) * 10 + 360) % 360 || 360 : Math.max(lo, Math.min(hi, n)); wens = { ...(wens.id === v.id ? wens : {}), id: v.id, [k]: n }; beeld.traag = 0; }
     if (e.target.closest('[data-stuur]')) stuurWens(v);

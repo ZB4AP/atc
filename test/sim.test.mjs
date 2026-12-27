@@ -244,3 +244,21 @@ test('hold short of: stopt voor de baan tot "cross", en voor een taxibaan tot "c
   }
   assert.ok(gedaan, 'geen kruising gevonden'); assert.ok(tax, 'geen taxibaan gevonden');
 });
+
+test('de speler wijst zelf een startbaan aan', async () => {
+  const { keuzes } = await import('../js/balk.js'), egll = new Veld(JSON.parse(readFileSync(new URL('../data/egll.json', import.meta.url))));
+  const sim = new Sim({ veld: egll, maatschappijen, weer: leesMetar('EGLL 271220Z 27015KT 9999 FEW035 08/05 Q1015'), combinatie: { landing: ['27L'], start: ['27L'] }, regel: NIVEAU.geoefend, kans: reeks(5), positie: 'beide', onRadio() {} }); sim.volgendVertrek = 1e9; for (const b in sim.volgendeAankomst) sim.volgendeAankomst[b] = 1e9;
+  const v = sim.vertrek(); v.klaarOm = 0; loop(sim, 60, () => v.vraagt); assert.equal(v.baan, '27L');
+  assert.ok(keuzes(v, sim).some(q => q.k === 'verwacht' && q.naam === 'Expect 27R')); assert.ok(!keuzes(v, sim).some(q => q.baan === '09L'));
+  assert.match(schrijf(sim.opdracht(v, { soort: 'verwacht', baan: '09L' }).zin), /^Negative, too much tailwind on runway 09L/); assert.equal(v.baan, '27L');
+  if (v.vraagt === 'push') assert.ok(sim.opdracht(v, { soort: 'push' }).ok);
+  const r = sim.opdracht(v, { soort: 'verwacht', baan: '27R' }); assert.ok(r.ok, r.zin); assert.match(schrijf(r.zin), /^Expecting runway 27R/);
+  assert.ok(loop(sim, 400, () => v.vraagt === 'taxi')); assert.ok(sim.opdracht(v, { soort: 'taxi', baan: '27R' }).ok);
+  assert.ok(loop(sim, 3000, () => { if (v.wachtOp != null) sim.opdracht(v, { soort: 'kruisen' }); return v.fase === 'wachtpunt'; })); assert.equal(v.baan, '27R');
+  const p = egll.punten[egll.oprit('27R').n]; assert.ok(Math.hypot(v.x - p[0], v.y - p[1]) < 5);
+  assert.ok(sim.opdracht(v, { soort: 'start' }).ok); assert.ok(loop(sim, 400, () => v.fase === 'klim')); assert.ok(Math.abs(((v.koers - egll.kop('27R').koers + 540) % 360) - 180) < 5);
+  // Pas tijdens het taxiën een andere baan
+  const w = sim.vertrek(); w.klaarOm = 0; loop(sim, 60, () => w.vraagt); if (w.vraagt === 'push') { sim.opdracht(w, { soort: 'push' }); loop(sim, 400, () => w.vraagt === 'taxi'); } sim.opdracht(w, { soort: 'taxi' }); loop(sim, 40);
+  assert.ok(sim.opdracht(w, { soort: 'verwacht', baan: '27R' }).ok); assert.ok(loop(sim, 3000, () => { if (w.wachtOp != null) sim.opdracht(w, { soort: 'kruisen' }); return w.fase === 'wachtpunt'; })); assert.equal(w.oprit, egll.oprit('27R'));
+  const terug = Sim.herstel(JSON.parse(JSON.stringify(sim.bewaar())), { veld: egll, maatschappijen, onRadio() {} }); assert.ok(terug.actief.has(egll.kop('27R').baan));
+});

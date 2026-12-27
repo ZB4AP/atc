@@ -12,13 +12,15 @@ const zet = (el, html) => { if (el.dataset.html !== html) { el.dataset.html = ht
 /** De opdrachten die nu kunnen, met de volledige zin als uitleg. Beginners krijgen alleen wat ze nodig hebben. */
 export function keuzes(v, sim) {
   const adv = sim.regel.tips ? sim.advies(v) : null, kan = sim.kan(v).filter(k => !WAARDE[k] && (sim.positie !== 'app' || !sim.regel.tips || k !== 'ils' || adv?.o === 'ils')).filter(k => !sim.regel.tips || k !== 'oplijnen' && (k !== 'door' || adv?.o === 'door'));
-  return kan.map(k => ({ k, naam: naamVan(k, v, sim), goed: adv?.o === k, zin: schrijf(atcZin({ soort: k, naar: sim.naar(v), baan: k === 'kortvoor' ? undefined : v.wachtOp != null ? sim.veld.banen[v.wachtOp].a : v.baan }, v, sim)) }));
+  // Een andere startbaan aanwijzen, zolang het toestel nog aan de gate staat of net op taxi wacht
+  const banen = !sim.regel.tips && sim.ground && ['push', 'taxi'].includes(v?.vraagt) && sim.mijn(v) ? sim.andereBanen(v).map(b => ({ k: 'verwacht', baan: b, naam: `Expect ${b}`, goed: false, zin: schrijf(atcZin({ soort: 'verwacht', baan: b }, v, sim)) })) : [];
+  return kan.map(k => ({ k, naam: naamVan(k, v, sim), goed: adv?.o === k, zin: schrijf(atcZin({ soort: k, naar: sim.naar(v), baan: k === 'kortvoor' ? undefined : v.wachtOp != null ? sim.veld.banen[v.wachtOp].a : v.baan }, v, sim)) })).concat(banen);
 }
 /* Radar: opdrachten met een waarde. stap, laagste, hoogste, kopje */
 export const WAARDE = { koers: [10, 10, 360, 'HDG', 'doelK'], hoogte: [500, 1500, 12000, 'ALT', 'doelH'], snelheid: [10, 130, 280, 'SPD', 'doelV'] };
 /** De waarde die nu geldt, of die de speler aan het instellen is. */
 export const wensVan = (v, wens, k) => wens.id === v.id && wens[k] != null ? wens[k] : Math.round(v[WAARDE[k][4]] / (k === 'koers' ? 5 : 10)) * (k === 'koers' ? 5 : 10);
-const knop = (q, i) => `<button type="button" data-o="${q.k}" class="${q.k === 'stop' || q.k === 'doorstart' ? 'gevaar' : ''}${q.goed ? ' goed' : ''}" title="${q.zin}"><kbd>${i + 1}</kbd>${q.naam}</button>`;
+const knop = (q, i) => `<button type="button" data-o="${q.k}"${q.baan ? ` data-baan="${q.baan}"` : ''} class="${q.k === 'stop' || q.k === 'doorstart' ? 'gevaar' : ''}${q.goed ? ' goed' : ''}" title="${q.zin}"><kbd>${i + 1}</kbd>${q.naam}</button>`;
 
 export function tekenBalk(elNaam, elKnoppen, elTip, v, sim, wens = {}) {
   if (!v) { zet(elNaam, `<small>${t('kiesUitleg')}</small>`); zet(elKnoppen, ''); zet(elTip, ''); return; }
@@ -39,7 +41,7 @@ export function vluchtMenu(doc, x, y, v, sim, doe) {
   m.innerHTML = `<b>${v.id}</b>${l.map(knop).join('') || `<span class="stil">${t(sim.mijn(v) ? sim.regel.knoppen ? 'nietsTeDoen' : 'zelfPraten' : 'nietOpFreq')}</span>`}`; doc.body.append(m);
   const w = doc.defaultView; m.style.left = Math.min(x + 6, w.innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(y + 6, w.innerHeight - m.offsetHeight - 8) + 'px';
   const weg = e => { if (e?.target && m.contains(e.target) && e.type === 'pointerdown') return; m.remove(); doc.removeEventListener('pointerdown', weg, true); doc.removeEventListener('keydown', weg, true); };
-  doc.addEventListener('pointerdown', weg, true); doc.addEventListener('keydown', weg, true); m.onclick = e => { const k = e.target.closest('[data-o]'); if (k) { weg(); doe(k.dataset.o); } };
+  doc.addEventListener('pointerdown', weg, true); doc.addEventListener('keydown', weg, true); m.onclick = e => { const k = e.target.closest('[data-o]'); if (k) { weg(); doe(k.dataset.o, k.dataset.baan); } };
 }
 
 /** Vult aan wat er op de opdrachtregel staat: eerst een roepnaam, daarna een opdracht. Geeft de hele regel, of ''. */

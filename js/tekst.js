@@ -59,8 +59,9 @@ export function atcZin(o, v, wereld) {
     case 'snelheid': return `${o.knopen > v.snelheid / .5144 ? 'increase' : 'reduce'} speed ${knopenTekst(o.knopen)}`;
     case 'ils': return `cleared ILS approach ${baan}`;
     case 'doorstart': return 'go around';
-    case 'push': return 'push and start approved';
-    case 'taxi': return `taxi to holding point ${baan}${viaTekst(v, wereld)}`;
+    case 'push': return `push and start approved${o.baan && o.baan !== v.baan ? `, expect ${baan}` : ''}`;
+    case 'verwacht': return `expect ${baan}`;
+    case 'taxi': return `taxi to holding point ${baan}${o.baan && o.baan !== v.baan ? '' : viaTekst(v, wereld)}`;
     case 'binnen': return `taxi to gate ${gateTekst(v.gate)}${viaTekst(v, wereld)}`;
     case 'verder': return 'continue taxi';
     case 'voorrang': { const q = wereld.vlucht?.(o.id) ?? wereld.buur?.(v); return q ? `give way to ${roep(q)}` : 'give way'; }
@@ -87,6 +88,7 @@ export function pilootZin(o, v, wereld) {
     case 'ils': return `Cleared ILS ${baan}, ${ik}`;
     case 'doorstart': return `Going around, ${ik}`;
     case 'push': return `Push and start approved, ${ik}`;
+    case 'verwacht': return `Expecting ${baan}, ${ik}`;
     case 'taxi': return `Taxi to holding point ${baan}${viaTekst(v, wereld)}, ${ik}`;
     case 'binnen': return `Taxi to gate ${gateTekst(v.gate)}${viaTekst(v, wereld)}, ${ik}`;
     case 'verder': return `Continue taxi, ${ik}`;
