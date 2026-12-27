@@ -15,6 +15,10 @@ require __DIR__ . '/inc/versie.php';
 <meta name="description" content="Air traffic control simulator: run the tower at Amsterdam Schiphol with your voice, the buttons or the keyboard.">
 <meta name="theme-color" content="#0a1a2b">
 <link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="ATC Tower Simulator">
+<meta property="og:description" content="Run the traffic at a real airport. Talk to the pilots, or use the buttons.">
+<meta property="og:image" content="https://atc.skln.nl/beeld/deel.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="beeld/icoon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="beeld/icoon-192.png">
 <link rel="stylesheet" href="css/app.css?v=<?= $versie ?>">
@@ -161,6 +165,7 @@ require __DIR__ . '/inc/versie.php';
 <dialog id="toetsen" data-menu>
   <h2 data-t="taal"></h2>
   <div class="taalkeus"><button type="button" data-taal="en">English</button><button type="button" data-taal="nl">Nederlands</button></div>
+  <div id="niveauvak" hidden><h2 data-t="niveau"></h2><select id="niveaunu" data-t-label="niveau"></select><p class="t-dof" data-t="niveauUitleg"></p></div>
   <button type="button" id="indeling" class="link" data-t="indeling" data-t-title="indelingT" hidden></button>
   <h2 data-t="spraak"></h2>
   <label><input type="radio" name="motor" value="auto" checked> <span data-t="m_auto"></span></label>

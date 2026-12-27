@@ -135,7 +135,7 @@ body.los{display:flex;height:100vh;background:var(--vloer);font:14px/1.5 var(--m
 dialog{margin:auto;max-width:min(560px,92vw);padding:26px 28px;border:1px solid var(--rand);border-radius:6px;background:var(--paneel);color:var(--tekst)}
 dialog::backdrop{background:rgba(8,13,18,.7)}
 dialog h2{font-size:18px;margin:20px 0 8px}dialog h2:first-child{margin-top:0}
-.mic{display:flex;gap:8px}.mic select{flex:1;min-width:0;height:38px;padding:0 8px;border:1px solid var(--rand);border-radius:var(--r);background:var(--vloer)}
+.mic{display:flex;gap:8px}#niveauvak{display:grid;gap:8px;margin:14px 0}#niveauvak select{max-width:260px}#niveauvak select,.mic select{flex:1;min-width:0;height:38px;padding:0 8px;border:1px solid var(--rand);border-radius:var(--r);background:var(--vloer)}
 .mic button{padding:0 14px;border:1px solid var(--rand);border-radius:var(--r);background:var(--vloer);font-weight:700}.mic button:hover{background:var(--verhoogd)}
 #micbalk{height:12px;margin:10px 0 6px;border-radius:2px;background:var(--vloer);overflow:hidden}#micbalk i{display:block;height:100%;width:0;background:var(--vrij)}
 dialog table{width:100%;border-collapse:collapse;font:14px var(--mono);margin:10px 0 18px}

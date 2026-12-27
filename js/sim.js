@@ -1,7 +1,7 @@
 /* De simulatie voor de posities Ground, Tower of allebei; wat de speler niet doet, doet de computer: verkeer, fasen per vlucht, opdrachten en score. Kent geen scherm en draait ook in Node.
  * Eenheden: meters, seconden, m/s; hoogte in voet boven het veld. */
 import { NM } from './veld.js';
-import { roep, baanTekst, gateTekst, pilootZin } from './tekst.js';
+import { roep, baanTekst, gateTekst, pilootZin, taxibaanTekst } from './tekst.js';
 
 const KT = 0.5144, TAXI = 9, PUSH = 1.6, GLIJ = 318;        // voet per NM op een glijpad van 3 graden
 export const PUNTEN = { vertrek: 10, landing: 10, incident: -50, doorstart: -20, zog: -15, wachten: -1, fraseologie: 1, hersteld: 2, uit: 5, binnen: 5, over: 5, vergeten: -10, overgedragen: 10, separatie: -50 };
@@ -101,6 +101,11 @@ export class Sim {
   /** De dichtstbijzijnde andere vlucht die rijdt, om voor te laten gaan. */
   buur(v) { let best = null, min = 700; for (const q of this.vluchten) { if (q === v || q.hoogte > 0 || !['taxi', 'taxiin', 'push', 'afrit'].includes(q.fase) || q.vraagt || q.voorrang === v.id) continue; const d = Math.hypot(q.x - v.x, q.y - v.y); if (d < min) { min = d; best = q; } } return best; }
 
+  /** De volgende baan die deze vlucht op zijn route kruist en waar hij nog niet voor moet stoppen, of -1. */
+  kruistNog(v) { if (!v.route) return -1; for (let i = v.ri; i < v.route.length; i++) { const b = this.veld.baanVan(v.route[i]); if (b >= 0 && b !== v.opBaan) return v.vastVoor?.baan === b ? -1 : b; } return -1; }
+  /** Raakt dit punt een taxibaan met deze naam? */
+  #aanTaxibaan(n, naam) { return this.veld.buren[n].some(b => b.naam === naam); }
+
   /* ── opdrachten van de speler ── */
   /** Wat kan de speler nu tegen deze vlucht zeggen? */
   kan(v) {
@@ -108,7 +113,7 @@ export class Sim {
     if (this.samen && (v.vraagt === 'gate' && v.bij === 'twr' || v.fase === 'wachtpunt' && v.bij === 'gnd')) return ['over']; // eerst naar de ander
     if (v.wachtOp != null) return ['kruisen'];
     if (v.vraagt) return [{ push: 'push', taxi: 'taxi', gate: 'binnen' }[v.vraagt]];
-    if (this.ground && ['taxi', 'taxiin'].includes(v.fase)) return [v.houd || v.voorrang ? 'verder' : 'wacht', ...(!v.voorrang && this.buur(v) ? ['voorrang'] : []), ...((this.samen ? v.bij === 'gnd' : !this.tower) && v.fase === 'taxi' ? ['over'] : [])];
+    if (this.ground && ['taxi', 'taxiin'].includes(v.fase)) return [v.houd || v.voorrang ? 'verder' : 'wacht', ...(!this.regel.zelfKruisen && this.kruistNog(v) >= 0 ? ['kortvoor'] : []), ...(!v.voorrang && this.buur(v) ? ['voorrang'] : []), ...((this.samen ? v.bij === 'gnd' : !this.tower) && v.fase === 'taxi' ? ['over'] : [])];
     if (!this.tower) return v.fase === 'wachtpunt' ? ['over'] : [];
     switch (v.fase) {
       case 'wachtpunt': return v.vrij.oplijnen ? ['start', 'wacht'] : ['oplijnen', 'start'];
@@ -124,7 +129,8 @@ export class Sim {
   opdracht(v, o) {
     const ik = roep(v), mag = this.kan(v); if (o.soort === 'door' && mag.includes('verder')) o = { ...o, soort: 'verder' };
     // Kruisen mag ook vooraf, in één adem met de taxiklaring
-    if (o.soort === 'kruisen' && this.ground && v.wachtOp == null && v.soort && ['push', 'taxi', 'taxiin'].includes(v.fase) && this.veld.kop(o.baan)) { const b = this.veld.kop(o.baan).baan; if (!v.route.slice(v.ri).some(n => this.veld.baanVan(n) === b)) return { ok: false, zin: `Negative, ${baanTekst(o.baan)} is not on our route, ${ik}` }; v.kruisVrij.add(b); return { ok: true, zin: pilootZin(o, v, this) }; }
+    if (o.soort === 'kruisen' && this.ground && v.wachtOp == null && v.soort && ['push', 'taxi', 'taxiin'].includes(v.fase) && this.veld.kop(o.baan)) { const b = this.veld.kop(o.baan).baan; if (!v.route.slice(v.ri).some(n => this.veld.baanVan(n) === b)) return { ok: false, zin: `Negative, ${baanTekst(o.baan)} is not on our route, ${ik}` }; v.kruisVrij.add(b); if (v.vastVoor?.baan === b) v.vastVoor = null; return { ok: true, zin: pilootZin(o, v, this) }; }
+    if (o.soort === 'kortvoor') return this.#kortvoor(v, o, ik);
     if (!mag.includes(o.soort)) return { ok: false, zin: `Unable, ${ik}` };
     const verwacht = v.wachtOp != null ? [this.veld.banen[v.wachtOp].a, this.veld.banen[v.wachtOp].b] : [v.baan];
     if (o.baan && !['wacht', 'verder', 'voorrang', 'binnen', 'push', 'over'].includes(o.soort) && !verwacht.includes(o.baan)) return { ok: false, zin: `Confirm ${baanTekst(verwacht[0])}, ${ik}` };
@@ -146,7 +152,7 @@ export class Sim {
       case 'landen': v.vrij.landen = true; break;
       case 'door': v.door = true; break;
       case 'doorstart': this.#doorstart(v, false); break;
-      case 'kruisen': v.kruisVrij.add(v.wachtOp); v.wachtOp = null; break;
+      case 'kruisen': v.kruisVrij.add(v.wachtOp); v.wachtOp = null; v.vastVoor = null; break;
       case 'over': if (o.naar !== this.naar(v)) return { ok: false, zin: `Say again, ${ik}` };
         if (this.samen && v.fase !== 'klim') {
           const zin = pilootZin(o, v, this); v.bij = v.bij === 'gnd' ? 'twr' : 'gnd'; v.sinds = this.tijd; delete v.gewacht; v.meldt = this.tijd + 4; return { ok: true, zin };
@@ -155,6 +161,22 @@ export class Sim {
     }
     if (o.metWind && (o.soort === 'start' || o.soort === 'landen')) this.telt('fraseologie', v, 'r_wind');
     return { ok: true, zin: pilootZin({ ...o, baan: o.soort === 'kruisen' ? verwacht[0] : o.baan }, v, this) };
+  }
+
+  /** "Hold short of": stoppen voor een baan (tot "cross") of voor een taxibaan (tot "continue taxi"). */
+  #kortvoor(v, o, ik) {
+    if (!this.mijn(v) || !v.route) return { ok: false, zin: `Unable, ${ik}` };
+    const zin = pilootZin(o, v, this);
+    if (o.tb) {
+      if (!this.ground || !['push', 'taxi', 'taxiin'].includes(v.fase)) return { ok: false, zin: `Unable, ${ik}` };
+      if (!v.route.slice(v.ri).some(n => this.#aanTaxibaan(n, o.tb))) return { ok: false, zin: `Negative, ${taxibaanTekst(o.tb)} is not on our route, ${ik}` };
+      v.vastVoor = { tb: o.tb }; return { ok: true, zin };
+    }
+    if (o.baan && o.baan === v.baan && v.soort === 'V' && ['push', 'taxi', 'wachtpunt'].includes(v.fase)) { v.vrij.oplijnen = v.vrij.start = false; return { ok: true, zin }; } // daar wacht hij toch al
+    if (!this.ground || !['push', 'taxi', 'taxiin'].includes(v.fase)) return { ok: false, zin: `Unable, ${ik}` };
+    const b = o.baan ? this.veld.kop(o.baan)?.baan ?? -1 : this.kruistNog(v);
+    if (b < 0 || !v.route.slice(v.ri).some(n => this.veld.baanVan(n) === b)) return { ok: false, zin: `Negative, ${o.baan ? baanTekst(o.baan) : 'that runway'} is not on our route, ${ik}` };
+    v.kruisVrij.delete(b); v.vastVoor = { baan: b }; return { ok: true, zin };
   }
 
   /* ── banen ── */
@@ -326,8 +348,9 @@ export class Sim {
     const doel = v.route[v.ri], baan = veld.baanVan(doel);
     // Een baan kruisen: alleen met toestemming als de baan in gebruik is
     if (baan >= 0 && v.fase !== 'afrit' && v.opBaan !== baan) {
-      if (this.actief.has(baan) && !v.kruisVrij.has(baan) && (this.regel.zelfKruisen || !this.tower)) { if (!this.#rustigOp(baan, v)) { v.snelheid = 0; return false; } }
-      else if (this.actief.has(baan) && !v.kruisVrij.has(baan)) {
+      const vast = v.vastVoor?.baan === baan;
+      if (!vast && this.actief.has(baan) && !v.kruisVrij.has(baan) && (this.regel.zelfKruisen || !this.tower)) { if (!this.#rustigOp(baan, v)) { v.snelheid = 0; return false; } }
+      else if ((vast || this.actief.has(baan)) && !v.kruisVrij.has(baan)) {
         v.snelheid = 0;
         if (v.wachtOp !== baan) { v.wachtOp = baan; v.opFreq = true; v.sinds = this.tijd; v.terugrij = this.overBaan(v, baan) > 350; this.zeg(v, `${this.positie === 'twr' ? this.#station() + ', ' : ''}${roep(v)}, holding short ${baanTekst(veld.banen[baan].a)}, request ${v.terugrij ? 'backtrack' : 'crossing'}`); }
         return false;
@@ -335,6 +358,8 @@ export class Sim {
       v.opBaan = baan; v.kruist = true;
     }
     const [tx, ty] = veld.punten[doel], dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy);
+    // Stoppen voor een taxibaan, een stuk voor het kruispunt
+    if (v.vastVoor?.tb && d < 60 && this.#aanTaxibaan(doel, v.vastVoor.tb) && veld.lijn(v.route[v.ri - 1], doel)?.naam !== v.vastVoor.tb) { const tb = v.vastVoor.tb; v.vastVoor = null; v.houd = true; v.snelheid = 0; this.zeg(v, `${roep(v)}, holding short of ${taxibaanTekst(tb)}`); return false; }
     const richting = Math.atan2(dx, dy) * 180 / Math.PI;
     if (d > 1) v.koers = achteruit ? (richting + 180) % 360 : richting;
     // Staat er iemand in de weg?

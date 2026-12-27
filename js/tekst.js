@@ -34,6 +34,9 @@ export const roep = v => dubbel(v.id, roepVoluit(v));
 export const baanTekst = b => 'runway ' + dubbel(b, baanVoluit(b));
 export const gateTekst = g => g ? dubbel(g, spel(g)) : 'the apron';
 export const windTekst = w => !w || w.kt < 3 ? 'wind calm' : dubbel(`wind ${w.vrb ? 'variable' : String(w.richting).padStart(3, '0') + '°'} ${w.kt} kt${w.vlaag ? ' gusting ' + w.vlaag : ''}`, windVoluit(w));
+/** Een taxibaan: geschreven als B5, uitgesproken als "bravo five". */
+export const taxibaanTekst = tb => 'taxiway ' + dubbel(tb, spel(tb));
+const kortTekst = (o, v, w) => o.tb ? taxibaanTekst(o.tb) : baanTekst(o.baan ?? w.veld?.banen[w.kruistNog?.(v)]?.a ?? v.baan);
 const viaTekst = (v, w) => { const l = w.via?.(v) ?? []; return l.length ? ' via ' + dubbel(l.join(', '), l.map(spel).join(', ')) : ''; };
 /** Hoogte en koers: geschreven als getal, uitgesproken zoals op de radio. */
 export const voetTekst = n => { const d = Math.floor(n / 1000), h = Math.round(n % 1000 / 100); return dubbel(`${n} feet`, `${[d && spel(d) + ' thousand', h && spel(h) + ' hundred'].filter(Boolean).join(' ')} feet`); };
@@ -63,6 +66,7 @@ export function atcZin(o, v, wereld) {
     case 'voorrang': { const q = wereld.vlucht?.(o.id) ?? wereld.buur?.(v); return q ? `give way to ${roep(q)}` : 'give way'; }
     case 'kruisen': return v.terugrij ? `backtrack ${baan} approved` : `cross ${baan}`;
     case 'wacht': return 'hold position';
+    case 'kortvoor': return `hold short of ${kortTekst(o, v, wereld)}`;
     case 'stop': return wereld.regio === 'us' ? 'cancel take-off clearance' : 'stop immediately';
     case 'over': return `contact ${o.naar} ${stationFreq(o, wereld)}`;
   }
@@ -89,6 +93,7 @@ export function pilootZin(o, v, wereld) {
     case 'voorrang': { const q = wereld.vlucht?.(o.id); return `Giving way${q ? ` to ${roep(q)}` : ''}, ${ik}`; }
     case 'kruisen': return `${v.terugrij ? 'Backtracking' : 'Crossing'} ${baan}, ${ik}`;
     case 'wacht': return `Holding position, ${ik}`;
+    case 'kortvoor': return `Hold short of ${kortTekst(o, v, wereld)}, ${ik}`;
     case 'stop': return `Stopping, ${ik}`;
     case 'over': return `${o.naar[0].toUpperCase() + o.naar.slice(1)} ${stationFreq(o, wereld)}, ${ik}, bye`;
   }

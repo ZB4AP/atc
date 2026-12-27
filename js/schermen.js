@@ -4,7 +4,7 @@ import { NM } from './veld.js';
 const STAND = { gate: 'GATE', push: 'PUSH', taxi: 'TAX', wachtpunt: 'RDY', oplijnen: 'LUP', opbaan: 'RWY', startrol: 'ROL', klim: 'AIR', landing: 'RWY', afrit: 'VAC', taxiin: 'TAX', doorstart: 'G/A' };
 const rij = (v, sim, gekozen) => {
   const wacht = v.fase === 'wachtpunt' || v.wachtOp != null || v.vraagt ? Math.round(sim.tijd - v.sinds) : 0;
-  const stand = v.wachtOp != null ? 'X' + sim.veld.banen[v.wachtOp].a : v.fase === 'nadering' ? (v.d / NM).toFixed(1).padStart(4) : v.vraagt ? 'REQ' : STAND[v.fase] ?? '';
+  const stand = v.wachtOp != null ? 'X' + sim.veld.banen[v.wachtOp].a : v.fase === 'nadering' ? (v.d / NM).toFixed(1).padStart(4) : v.vraagt ? 'REQ' : v.houd ? 'HLD' : STAND[v.fase] ?? '';
   const eind = v.vrij.landen ? 'LDG' : v.vrij.start ? 'T/O' : v.vrij.oplijnen ? 'LUW' : wacht > 45 ? `${Math.floor(wacht / 60)}:${String(wacht % 60).padStart(2, '0')}` : '';
   return `<li><button type="button" data-id="${v.id}" class="${v.soort}${v.id === gekozen ? ' gekozen' : ''}${v.roept && sim.mijn(v) ? ' roept' : ''}${sim.mijn(v) ? '' : ' stil'}">${v.id.padEnd(9)}${(v.type + (v.zog === 'H' ? 'H' : '')).padEnd(6)}${(v.soort === 'A' && !v.hoogte && v.gate ? v.gate : v.baan ?? '').padEnd(5)}${stand.padEnd(5)}<em>${eind}</em></button></li>`;
 };

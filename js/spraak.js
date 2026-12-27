@@ -40,7 +40,8 @@ export class Spraak {
     return { naam: s.getAudioTracks()[0]?.label ?? '', stop: () => { clearInterval(k); s.getTracks().forEach(q => q.stop()); c.close(); } };
   }
 
-  get browserKan() { return !!(globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition); }
+  /** Brave heeft de herkenning van Chrome wel in de code, maar niet de dienst erachter. Bij andere browsers zonder dienst blijkt dat bij de eerste zin. */
+  get browserKan() { return !navigator.brave && !this.browserStuk && !!(globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition); }
   async modelKan() {
     // Zonder de werker heeft het model geen zin en hoeft de server het ook niet op te halen
     this.heeftWerker ??= await fetch(WERKER, { method: 'HEAD' }).then(r => r.ok && /javascript/.test(r.headers.get('content-type') ?? '')).catch(() => false);
@@ -53,7 +54,7 @@ export class Spraak {
   /** voorkeur: 'auto', 'model' of 'browser'. Zet this.motor op 'model', 'browser' of null. */
   async kies(voorkeur = 'auto') {
     const model = navigator.mediaDevices?.getUserMedia && globalThis.Worker ? await this.modelKan() : false;
-    this.motor = voorkeur === 'browser' ? (this.browserKan ? 'browser' : null) : voorkeur === 'model' ? (model ? 'model' : null) : model ? 'model' : this.browserKan ? 'browser' : null;
+    this.motor = voorkeur === 'browser' ? (this.browserKan ? 'browser' : model ? 'model' : null) : voorkeur === 'model' ? (model ? 'model' : null) : model ? 'model' : this.browserKan ? 'browser' : null;
     this.voorkeur = voorkeur; this.model = model; this.meld(); return this.motor;
   }
   /** Zegt welke herkenning er gebruikt wordt, in de taal van het menu. */
@@ -73,7 +74,12 @@ export class Spraak {
     if (!this.bezig) return []; this.bezig = false;
     if (weg) { try { this.rec?.abort(); if (this.opname?.state === 'recording') this.opname.stop(); } catch { /* al gestopt */ } return []; }
     try { return (this.motor === 'browser' ? await this.#browserEind() : await this.#modelEind()).map(s => s.trim()).filter(Boolean); }
-    catch (f) { this.#mis(f); return []; }
+    catch (f) {
+      this.#mis(f);
+      // De browser heeft geen spraakdienst: vanaf nu het eigen model
+      if (this.motor === 'browser' && this.fout[0] === 's_dienst') { this.browserStuk = true; if (await this.kies(this.voorkeur) === 'model') { this.warm(); this.fout = ['s_wissel']; } }
+      return [];
+    }
   }
 
   /* ── browser ── */

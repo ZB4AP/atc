@@ -121,7 +121,8 @@ const PATROON = [
   ['taxi', /\btaxi\b/],
   ['door', /\b(continue( approach)?|ca)\b/],
   ['kruisen', /\b(cross(ing)?|x|back ?track(ing)?)\b/],
-  ['wacht', /\b(hold position|hold short|hold|hp)\b/],
+  ['kortvoor', /\b(hold|holding|whole|old) short( of)?\b/],
+  ['wacht', /\b(hold position|hold|hp)\b/],
   ['over', /\b(contact|monitor)\s+(departure|ground|approach|arrival|radar|tower)\b/]
 ];
 
@@ -160,12 +161,17 @@ export function vertaal(zin, vluchten, banen = [], namen = []) {
   const v = vindVlucht(l, vluchten);
   if (!v) return { fout: 'roepnaam', tekst };
   const rest = l.slice(v.na), t = cijfers(rest), plat = t.map(q => q.c !== null && TWIJFEL.has(q.w) ? q.c : q.w).join(' ');
-  const baan = vindBaan(t, banen), gevonden = [];
+  // De baan van de klaring zelf, dus niet die na "cross" of "hold short of"
+  const baan = vindBaan(cijfers(plat.replace(/\b(cross(ing)?|(hold|holding|whole|old) short)\b.*?(?=\b(taxi|contact|lineup|line|cleared?|then)\b|$)/g, ' ').split(' ').filter(Boolean)), banen), gevonden = [];
   let over = plat;
   for (const [soort, re] of PATROON) {
     const m = re.exec(over); if (!m) continue;
-    if (soort === 'wacht' && /short/.test(m[0]) && gevonden.some(q => q.soort === 'taxi')) continue; // "taxi to runway 24, hold short" is één klaring
     const o = { soort, plek: plat.indexOf(m[0]) };
+    if (soort === 'kortvoor') {
+      const na = plat.slice(o.plek + m[0].length).trim().split(' ').filter(w => !['of', 'the', 'taxiway', 'taxi', 'way'].includes(w)), b = vindBaan(cijfers(/^\d/.test(na[0]) ? ['runway', ...na] : na.slice(0, 5)), banen), tb = na[0] === 'runway' || na[0] === 'rwy' || b ? null : vindVia(['via', ...na], namen)[0] ?? (LETTER[na[0]] || null);
+      if (b) o.baan = b; else if (tb) o.tb = tb; else o.soort = 'wacht'; const dubbelop = o.soort === 'wacht' && gevonden.some(q => q.soort === 'taxi'); // "taxi to runway 24, hold short" is één klaring
+      if (!dubbelop) gevonden.push(o); over = over.replace(m[0], ' '.repeat(m[0].length)); continue;
+    }
     if (['koers', 'hoogte', 'snelheid'].includes(soort)) {
       const eind = o.plek + m[0].length, n = getal(plat.slice(eind).trim().split(' ')); if (n === null) continue;
       if (soort === 'koers') { o.graden = n; const k = /left|right/.exec(m[0]); if (k) o.kant = k[0]; } else if (soort === 'hoogte') o.voet = n < 200 ? n * 100 : n; else o.knopen = n;
@@ -178,5 +184,5 @@ export function vertaal(zin, vluchten, banen = [], namen = []) {
   }
   if (!gevonden.length) return { fout: 'opdracht', vlucht: v.vlucht, tekst };
   gevonden.sort((a, b) => a.plek - b.plek);
-  return { vlucht: v.vlucht, zeker: v.zeker, opdrachten: gevonden.map(({ plek, ...o }) => o), wind: /\bwind\b/.test(plat), tekst };
+  return { vlucht: v.vlucht, zeker: v.zeker, meteen: gevonden[0].plek === 0, opdrachten: gevonden.map(({ plek, ...o }) => o), wind: /\bwind\b/.test(plat), tekst };
 }

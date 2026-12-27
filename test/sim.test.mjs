@@ -220,3 +220,27 @@ test('tweede toestel op de nadering: continue approach, number two, en daarna de
   const r = sim.opdracht(twee, { soort: 'door' }); assert.ok(r.ok); assert.match(schrijf(r.zin), /^Continue approach, number (two|2), /); assert.equal(sim.advies(twee).o, null); assert.equal(twee.vrij.landen, undefined);
   sim.opdracht(een, { soort: 'landen' }); assert.ok(loop(sim, 400, () => sim.advies(twee)?.o === 'landen')); assert.ok(sim.opdracht(twee, { soort: 'landen' }).ok); assert.ok(loop(sim, 200, () => twee.fase === 'taxiin' || twee.fase === 'afrit')); assert.equal(sim.teller.doorstart + sim.teller.incident, 0); void radio;
 });
+
+test('hold short of: stopt voor de baan tot "cross", en voor een taxibaan tot "continue taxi"', async () => {
+  const { keuzes: knoppen } = await import('../js/balk.js');
+  const egll = new Veld(JSON.parse(readFileSync(new URL('../data/egll.json', import.meta.url)))), combinatie = { landing: ['27R'], start: ['27L'] };
+  const nieuw = () => { const radio = [], sim = new Sim({ veld: egll, maatschappijen, weer: leesMetar('EGLL 271220Z 27010KT 9999 FEW035 08/05 Q1015'), combinatie, regel: NIVEAU.geoefend, kans: reeks(5), positie: 'beide', onRadio: r => radio.push(schrijf(r.tekst)) }); sim.volgendVertrek = 1e9; for (const b in sim.volgendeAankomst) sim.volgendeAankomst[b] = 1e9; return { sim, radio }; };
+  let gedaan = 0, tax = 0;
+  for (let i = 0; i < 12 && (!gedaan || !tax); i++) {
+    const { sim, radio } = nieuw(); let v; for (let n = 0; n <= i; n++) v = sim.vertrek(); if (!v) continue; sim.vluchten = [v]; v.klaarOm = 0;
+    loop(sim, 60, () => v.vraagt); if (v.vraagt === 'push') { sim.opdracht(v, { soort: 'push' }); loop(sim, 400, () => v.vraagt === 'taxi'); } sim.opdracht(v, { soort: 'taxi' });
+    // taxibaan die pas verderop komt
+    const namen = sim.via(v), tb = namen[namen.length - 1];
+    if (namen.length > 1 && !tax) {
+      const r = sim.opdracht(v, { soort: 'kortvoor', tb }); assert.ok(r.ok, r.zin); assert.match(schrijf(r.zin), new RegExp(`^Hold short of taxiway ${tb}, `));
+      if (loop(sim, 1500, () => v.houd || v.wachtOp != null) && v.houd) { assert.equal(v.snelheid, 0); assert.ok(radio.at(-1).includes(`holding short of taxiway ${tb}`)); loop(sim, 60); assert.ok(v.houd); assert.ok(sim.kan(v).includes('verder')); sim.opdracht(v, { soort: 'verder' }); const x = v.x, y = v.y; loop(sim, 30); assert.ok(Math.hypot(v.x - x, v.y - y) > 20); tax++; }
+    }
+    // baan: ook als de kruising al vrijgegeven was
+    const b = sim.kruistNog(v); if (b < 0) continue; const naam = egll.banen[b].a;
+    const knop = knoppen(v, sim).find(q => q.k === 'kortvoor'); assert.equal(knop.naam, 'Hold short ' + egll.baanNaam(b)); assert.match(knop.zin, /^hold short of runway/);
+    assert.ok(sim.opdracht(v, { soort: 'kruisen', baan: naam }).ok); const r = sim.opdracht(v, { soort: 'kortvoor', baan: naam }); assert.ok(r.ok, r.zin); assert.equal(sim.kruistNog(v), -1);
+    assert.ok(loop(sim, 2500, () => v.wachtOp === b)); assert.ok(sim.opdracht(v, { soort: 'kruisen' }).ok); assert.equal(v.vastVoor, null); assert.ok(loop(sim, 400, () => v.opBaan === b)); gedaan++;
+    assert.equal(sim.opdracht(v, { soort: 'kortvoor', tb: 'ZZ' }).ok, false);
+  }
+  assert.ok(gedaan, 'geen kruising gevonden'); assert.ok(tax, 'geen taxibaan gevonden');
+});

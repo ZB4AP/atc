@@ -99,3 +99,17 @@ test('radar: koers, hoogte, snelheid en ILS in één zin', () => {
   assert.deepEqual(lees('KLM94X descend and maintain two thousand five hundred'), [{ soort: 'hoogte', voet: 2500 }]);
   assert.deepEqual(lees('KLM94X contact tower'), [{ soort: 'over', naar: 'tower' }]);
 });
+
+test('hold short of een baan of taxibaan, los en in de taxiklaring', () => {
+  const N = ['A', 'B', 'B5', 'C'], h = z => { const r = vertaal(z, V, B, N); return r.fout ? 'FOUT ' + r.fout : r.opdrachten.map(o => [o.soort, o.baan, o.tb, o.via?.join('')].filter(Boolean).join(':')).join(' '); };
+  assert.equal(h('KLM1234 hold short of runway 27'), 'kortvoor:27');
+  assert.equal(h('KLM 1234 hold short runway two seven'), 'kortvoor:27');
+  assert.equal(h('KLM1234, hold short of 18C'), 'kortvoor:18C');
+  assert.equal(h('KLM one two three four hold short of taxiway bravo five'), 'kortvoor:B5');
+  assert.equal(h('KLM1234 hold short of B'), 'kortvoor:B');
+  assert.equal(h('KLM1234 taxi to holding point runway 24 via alfa bravo hold short of runway 18 center'), 'taxi:24:AB kortvoor:18C');
+  assert.equal(h('KLM1234 taxi via alfa, hold short of runway 27'), 'taxi:A kortvoor:27');
+  assert.equal(h('KLM1234 taxi to runway 24, cross runway 27'), 'taxi:24 kruisen:27');
+  assert.equal(h('KLM1234 taxi to runway 24 hold short'), 'taxi:24');
+  assert.equal(h('KLM1234 hold short'), 'wacht'); assert.equal(h('KLM1234 hold position'), 'wacht');
+});

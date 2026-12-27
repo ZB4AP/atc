@@ -263,7 +263,7 @@ const toonFout = () => { $('#verstaan').className = 'fout'; $('#verstaan').textC
 function voer(v, opdrachten, metWind = false) {
   v.roept = false; kies(v.id); let zin = null, ok = true;
   opdrachten = opdrachten.map(o => o.soort === 'koers' && !o.kant ? { ...o, kant: ((o.graden - v.koers + 540) % 360) - 180 < 0 ? 'left' : 'right' } : o);
-  const gezegd = opdrachten.map(o => atcZin({ ...o, baan: o.baan ?? (v.wachtOp != null ? veld.banen[v.wachtOp].a : v.baan) }, v, sim)).join(', ');
+  const gezegd = opdrachten.map(o => atcZin({ ...o, baan: o.baan ?? (o.soort === 'kortvoor' ? undefined : v.wachtOp != null ? veld.banen[v.wachtOp].a : v.baan) }, v, sim)).join(', ');
   radio.atc(`${roep(v)}, ${gezegd}`, sim.klok);
   if (samen && !samen.gastheer) { samen.stuur({ s: 'doe', id: v.id, opdrachten, wind: metWind }); (sim.onderweg ??= new Set()).add(v.id); setTimeout(() => sim.onderweg.delete(v.id), 7000); return true; }
   ({ zin, ok } = doeOpdrachten(v, opdrachten, metWind));
@@ -282,7 +282,10 @@ function doeOpdrachten(v, opdrachten, metWind) {
 function zin(zinnen, gesproken) {
   const el = $('#verstaan'), opFreq = sim.opFreq; let eerste = null;
   for (const z of zinnen) {
-    const r = vertaal(z, opFreq, veld.baannamen, veld.namen); eerste ??= r;
+    let r = vertaal(z, opFreq, veld.baannamen, veld.namen);
+    // Begint de zin meteen met de opdracht, dan is de gekozen vlucht bedoeld
+    if (r.fout === 'roepnaam' && opFreq.some(q => q.id === gekozen)) { const q = vertaal(`${gekozen} ${z}`, opFreq, veld.baannamen, veld.namen); if (!q.fout && q.meteen) r = q; }
+    eerste ??= r;
     if (!r.fout) { el.className = ''; el.textContent = t(gesproken ? 'verstaan' : 'verstuurd', { z }); if (oefening) oefening.st[gesproken ? 'gesproken' : 'getypt'] = true; voer(r.vlucht, r.opdrachten, r.wind); return true; }
   }
   el.className = 'fout';
@@ -307,7 +310,7 @@ async function rondAf() {
   if (!account.in) { await saves.wis(dienst.id); dienst = null; location.reload(); return; }
   k.disabled = true;
   try {
-    const d = dienst; if (d) { const r = await api('klaar', { id: d.id, veld: d.veld, positie: samen ? samen.rol : sim.positie, niveau: d.niveau, minuten: Math.floor(sim.tijd / 60), score: sim.score, starts: sim.teller.vertrek, landingen: sim.teller.landing, incidenten: sim.teller.incident, doorstarts: sim.teller.doorstart, kamer: d.kamer ?? '' }); dienst = null; saves.wis(d.id); $('#winst').innerHTML = winst(r); }
+    const d = dienst; if (d) { const r = await api('klaar', { id: d.id, veld: d.veld, positie: samen ? samen.rol : sim.positie, niveau: d.laagste ?? d.niveau, minuten: Math.floor(sim.tijd / 60), score: sim.score, starts: sim.teller.vertrek, landingen: sim.teller.landing, incidenten: sim.teller.incident, doorstarts: sim.teller.doorstart, kamer: d.kamer ?? '' }); dienst = null; saves.wis(d.id); $('#winst').innerHTML = winst(r); }
     $('#opslaan').hidden = true; $('#uitslag [data-sluit]').hidden = true; k.dataset.klaar = 1; k.textContent = tm('a_naarmenu');
   } catch { $('#winst').innerHTML = `<p class="formfout">${tm('a_nietbewaard')}</p>`; }
   k.disabled = false;
@@ -362,7 +365,7 @@ function bedien() {
   $('#pauze').onclick = wissel; $('#snelheid').onclick = sneller; $('#schermen').onclick = () => toonSchermen();
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#schermkeuze, #schermen')) toonSchermen(false); });
   $('#zoomin').onclick = () => radar.zoom(1.4); $('#zoomuit').onclick = () => radar.zoom(1 / 1.4); $('#zoomveld').onclick = () => radar.heelVeld();
-  $('#hulp').onclick = openInstellingen;
+  $('#hulp').onclick = openInstellingen; $('#niveaunu').onchange = e => zetNiveau(e.target.value);
   $('#tabs').onclick = e => { const k = e.target.closest('[data-tab]'); if (!k) return; $('#vlak').dataset.tab = k.dataset.tab; for (const q of $('#tabs').children) q.setAttribute('aria-pressed', q === k); if (k.dataset.tab === 'radio') $('#radio').scrollTop = $('#radio').scrollHeight; };
   $('#einde').onclick = () => {
     if (oefening) { location.href = 'help/#oefenen'; return; }
@@ -374,7 +377,14 @@ function bedien() {
   addEventListener('beforeunload', () => radio.stil());
 }
 
-const openInstellingen = () => { vulMics(); $(`[name=motor][value=${bewaar.lees('motor', 'auto')}]`).checked = true; $('#toetsen').showModal(); };
+/** Een ander niveau tijdens de dienst. De banen en de drukte blijven; voor de punten telt het laagste niveau dat je speelde. */
+function zetNiveau(n) {
+  if (!NIVEAU[n] || !dienst || samen || oefening) return; const rij = Object.keys(NIVEAU);
+  dienst.laagste = rij[Math.min(rij.indexOf(dienst.laagste ?? dienst.niveau), rij.indexOf(n))]; dienst.niveau = n; sim.regel = { ...NIVEAU[n], eenBaan: sim.regel.eenBaan };
+  $('#werk').classList.toggle('eenvoudig', !sim.regel.metar); $('#invoervak').hidden = !sim.regel.typen; radio.systeem(`${t('niveau')}: ${t('n_' + n)}`, sim.klok); slaOp();
+}
+const vulNiveau = () => { const kan = !!dienst && !samen && !oefening && !$('#werk').hidden; $('#niveauvak').hidden = !kan; if (kan) $('#niveaunu').innerHTML = Object.keys(NIVEAU).map(n => `<option value="${n}"${n === dienst.niveau ? ' selected' : ''}>${tm('n_' + n)}</option>`).join(''); };
+const openInstellingen = () => { vulNiveau(); vulMics(); $(`[name=motor][value=${bewaar.lees('motor', 'auto')}]`).checked = true; $('#toetsen').showModal(); };
 /* Microfoon kiezen en testen */
 let meting = null;
 async function vulMics() { const l = await spraak.microfoons(); $('#mic').innerHTML = `<option value="">${tm('mic_std')}</option>` + l.filter(m => m.naam).map(m => `<option value="${veilig(m.id)}"${m.id === spraak.mic ? ' selected' : ''}>${veilig(m.naam)}</option>`).join(''); }
