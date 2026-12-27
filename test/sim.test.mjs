@@ -201,3 +201,10 @@ test('radar: met de adviezen komt elke aankomst op het ILS', async () => {
     assert.equal(sim.teller.landing, 1, `${id} poort ${poort} geland`); assert.equal(sim.score, 20); assert.ok(n < 25, `${n} opdrachten`);
   }
 });
+
+test('een maatschappij vliegt alleen met de toestellen die ze op dat veld inzet', () => {
+  const ehbk = new Veld(JSON.parse(readFileSync(new URL('../data/ehbk.json', import.meta.url)))), mag = new Map(ehbk.verkeer.filter(q => q[2]).map(q => [q[0], q[2]]));
+  const { sim } = maak(undefined); sim.veld = ehbk; let n = 0;
+  for (let i = 0; i < 800; i++) { const v = sim.nieuw('A'); if (mag.has(v.maat)) { n++; assert.ok(mag.get(v.maat).includes(v.type), v.maat + ' ' + v.type); if (v.type === 'B77L') assert.equal(v.zog, 'H'); } }
+  assert.ok(n > 20);
+});

@@ -167,7 +167,7 @@ switch ($a) {
         }
         inloggen((int) db()->lastInsertId());
         if ($naar = filter_var(config()['meld_aan'] ?? '', FILTER_VALIDATE_EMAIL)) {
-            @mail($naar, 'ATC Tower Simulator: nieuw account', "$naam ($email) vraagt een account aan.\n\nGoedkeuren: https://" . preg_replace('/[^a-z0-9.:-]/i', '', $_SERVER['HTTP_HOST'] ?? '') . '/beheer/', ['Content-Type' => 'text/plain; charset=utf-8']);
+            mail_uit($naar, 'ATC Tower Simulator: nieuw account', "$naam ($email) vraagt een account aan.\n\nGoedkeuren: https://" . preg_replace('/[^a-z0-9.:-]/i', '', $_SERVER['HTTP_HOST'] ?? '') . '/beheer/');
         }
         uit(['stand' => 'wacht']);
 
@@ -315,7 +315,7 @@ switch ($a) {
                 vraag('UPDATE atc_spelers SET stand = "ok" WHERE id = ?', [$id]);
                 if ($q['stand'] === 'wacht') {
                     $nl = $q['taal'] === 'nl';
-                    @mail($q['email'], $nl ? 'Je account is goedgekeurd' : 'Your account is approved', ($nl ? "Hallo {$q['naam']},\n\nJe kunt nu spelen: " : "Hi {$q['naam']},\n\nYou can start playing: ") . 'https://' . preg_replace('/[^a-z0-9.:-]/i', '', $_SERVER['HTTP_HOST'] ?? '') . "/\n\nATC Tower Simulator", ['Content-Type' => 'text/plain; charset=utf-8']);
+                    mail_uit($q['email'], $nl ? 'Je account is goedgekeurd' : 'Your account is approved', ($nl ? "Hallo {$q['naam']},\n\nJe kunt nu spelen: " : "Hi {$q['naam']},\n\nYou can start playing: ") . 'https://' . preg_replace('/[^a-z0-9.:-]/i', '', $_SERVER['HTTP_HOST'] ?? '') . "/\n\nATC Tower Simulator");
                 }
                 break;
             case 'dicht':

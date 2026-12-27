@@ -101,10 +101,12 @@ export class Spraak {
   #werker() {
     if (this.w) return this.w;
     this.w = new Worker(`${WERKER}?v=${document.documentElement.dataset.versie ?? ''}`, { type: 'module' }); this.wacht = new Map();
-    this.w.onmessage = e => { const d = e.data; if (d.soort === 'laden') this.onStand(t('s_laden', { n: d.deel })); else if (d.soort === 'klaar') this.onStand(t('s_klaar')); else { const k = this.wacht.get(d.nr); this.wacht.delete(d.nr); if (d.soort === 'tekst') k?.[0](d.tekst); else k?.[1](new Error(d.tekst)); } };
-    this.w.onerror = e => { for (const [, k] of this.wacht) k[1](new Error(e.message || 'worker')); this.wacht.clear(); };
+    this.w.onmessage = e => { const d = e.data; if (d.soort === 'laden') this.onStand(t('s_laden', { n: d.deel })); else if (d.soort === 'klaar') this.onStand(t('s_klaar')); else { if (d.laden) this.#zonderModel(d.tekst); const k = this.wacht.get(d.nr); this.wacht.delete(d.nr); if (d.soort === 'tekst') k?.[0](d.tekst); else k?.[1](new Error(d.tekst)); } };
+    this.w.onerror = e => { this.#zonderModel(e.message || 'worker'); for (const [, k] of this.wacht) k[1](new Error(e.message || 'worker')); this.wacht.clear(); };
     return this.w;
   }
+  /** Het eigen model doet het hier niet: verder met de herkenning van de browser, als die er is. */
+  #zonderModel(f) { console.warn('Spraakmodel:', f); if (this.motor !== 'model') return; if (this.browserKan) { this.motor = 'browser'; this.model = false; this.onStand(t('s_browser')); } else this.#mis(new Error(f)); }
   /** Laadt het model alvast, zodat de eerste zin niet hoeft te wachten. */
   warm() { if (this.motor === 'model') this.#werker().postMessage({ soort: 'laad' }); }
   async #modelBegin() {

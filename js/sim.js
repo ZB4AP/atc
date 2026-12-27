@@ -49,8 +49,10 @@ export class Sim {
   /* ── verkeer maken ── */
   #kies(l, gewicht) { let r = this.kans() * l.reduce((s, q) => s + gewicht(q), 0); for (const q of l) if ((r -= gewicht(q)) <= 0) return q; return l[l.length - 1]; }
   nieuw(soort) {
-    const lijst = this.veld.verkeer.filter(([m]) => this.maatschappijen[m]), [maat] = this.#kies(lijst, q => q[1]), m = this.maatschappijen[maat];
-    const ver = m.deel && m.deel !== this.veld.deel ? m.vloot.filter(q => q[2] === 'H' || q[0] === 'B752') : [], [type, , zog] = this.#kies(ver.length ? ver : m.vloot, q => q[1]); // over de oceaan komt geen A320
+    const lijst = this.veld.verkeer.filter(([m]) => this.maatschappijen[m]), [maat, , types] = this.#kies(lijst, q => q[1]), m = this.maatschappijen[maat];
+    // Staat bij het vliegveld welke toestellen deze maatschappij daar inzet, dan komen alleen die
+    const vast = types?.map(t => m.vloot.find(q => q[0] === t) ?? [t, 1, /^(A3[3-8]|B7[4678])/.test(t) ? 'H' : 'M']);
+    const ver = m.deel && m.deel !== this.veld.deel ? m.vloot.filter(q => q[2] === 'H' || q[0] === 'B752') : [], [type, , zog] = this.#kies(vast ?? (ver.length ? ver : m.vloot), q => q[1]); // over de oceaan komt geen A320
     let nr; do nr = this.#kies(m.vorm, () => 1).replace(/#/g, (_, i) => String(Math.floor(this.kans() * (i ? 10 : 9)) + (i ? 0 : 1))).replace(/@/g, () => 'ABCDEFGHJKLMNPRSTUVWXYZ'[Math.floor(this.kans() * 23)]); while (this.vlucht(maat + nr));
     return { id: maat + nr, maat, nr, roep: m.roep, type, zog, soort, bij: soort === 'V' ? 'gnd' : 'twr', x: 0, y: 0, koers: 0, snelheid: 0, hoogte: 0, opFreq: false, vrij: {}, kruisVrij: new Set(), opBaan: null, sinds: this.tijd, stil: 0 };
   }

@@ -363,7 +363,7 @@ function bedien() {
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#schermkeuze, #schermen')) toonSchermen(false); });
   $('#zoomin').onclick = () => radar.zoom(1.4); $('#zoomuit').onclick = () => radar.zoom(1 / 1.4); $('#zoomveld').onclick = () => radar.heelVeld();
   $('#hulp').onclick = openInstellingen;
-  $('#tabs').onclick = e => { const k = e.target.closest('[data-tab]'); if (!k) return; $('#vlak').dataset.tab = k.dataset.tab; for (const q of $('#tabs').children) q.setAttribute('aria-pressed', q === k); };
+  $('#tabs').onclick = e => { const k = e.target.closest('[data-tab]'); if (!k) return; $('#vlak').dataset.tab = k.dataset.tab; for (const q of $('#tabs').children) q.setAttribute('aria-pressed', q === k); if (k.dataset.tab === 'radio') $('#radio').scrollTop = $('#radio').scrollHeight; };
   $('#einde').onclick = () => {
     if (oefening) { location.href = 'help/#oefenen'; return; }
     if (!pauze && !samen) wissel(); eindeDienst();

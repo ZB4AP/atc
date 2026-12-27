@@ -59,3 +59,16 @@ function vraag(string $sql, array $w = []): PDOStatement
     $s->execute($w);
     return $s;
 }
+
+/** Stuurt een mail uit naam van het spel. Zonder afzender vult de server zelf een adres van het hostingaccount in. */
+function mail_uit(string $naar, string $onderwerp, string $tekst): bool
+{
+    $van = config()['afzender'] ?? '';
+    if (!filter_var($van, FILTER_VALIDATE_EMAIL)) {
+        // Het hoofddomein, dus skln.nl en niet atc.skln.nl: alleen daarvoor staat in de DNS dat deze server mag mailen
+        $host = preg_replace('/:\d+$|[^a-z0-9.-]/i', '', $_SERVER['HTTP_HOST'] ?? '') ?: 'localhost';
+        $van = 'noreply@' . implode('.', array_slice(explode('.', $host), -2));
+    }
+    // -f zet ook het adres op de envelop goed, want daar kijkt de ontvanger naar bij de spamcontrole
+    return @mail($naar, $onderwerp, $tekst, ['From' => "ATC Tower Simulator <$van>", 'Content-Type' => 'text/plain; charset=utf-8'], '-f' . escapeshellarg($van));
+}
