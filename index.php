@@ -19,7 +19,7 @@ $versie = substr(md5(implode('', $map) . implode('', array_map('md5_file', glob(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ATC Simulator</title>
 <meta name="description" content="Air traffic control simulator: run the tower at Amsterdam Schiphol with your voice, the buttons or the keyboard.">
-<meta name="theme-color" content="#18212b">
+<meta name="theme-color" content="#0a1a2b">
 <link rel="stylesheet" href="css/app.css?v=<?= $versie ?>">
 <script type="importmap"><?= json_encode(['imports' => $map], JSON_UNESCAPED_SLASHES) ?></script>
 </head>
@@ -95,45 +95,40 @@ $versie = substr(md5(implode('', $map) . implode('', array_map('md5_file', glob(
 </main>
 
 <div id="werk" hidden>
-  <header id="kop">
-    <div class="plek"><b id="veldnaam"></b><span id="positienaam"></span><span id="frequentie"></span></div>
-    <output id="klok" data-t-title="klokT"></output>
-    <div class="banen" id="banen" data-t-title="banenT"></div>
-    <output id="windkort" data-t-title="windT"></output>
-    <div class="schermen"><span id="vensterknoppen"></span><button type="button" id="alleslos" data-t="alleslos" data-t-title="alleslosT"></button></div>
-    <div class="rechts">
-      <output id="score" data-t-title="scoreT">0</output>
-      <button type="button" id="snelheid" data-t-title="snelT">1×</button>
-      <button type="button" id="pauze" aria-pressed="false" data-t="pauze"></button>
-      <button type="button" id="geluid" aria-pressed="true" data-t="geluid"></button>
-      <button type="button" id="hulp" data-t="instellingen"></button>
-      <button type="button" id="einde" data-t="einde"></button>
-    </div>
-  </header>
-
   <div id="vlak">
-    <div id="kaart" data-t-label="grondradar">
-      <canvas id="radar"></canvas>
-      <div class="hoek"><button type="button" id="zoomin" data-t-title="inzoomen">+</button><button type="button" id="zoomuit" data-t-title="uitzoomen">−</button><button type="button" id="zoomveld" data-t-title="helVeld">▣</button></div>
-    </div>
+    <div id="kaart" data-t-label="grondradar"><canvas id="radar"></canvas></div>
+    <header id="kop">
+      <output id="klok" data-t-title="klokT"></output>
+      <span id="frequentie"></span>
+      <output id="windkort" data-t-title="windT"></output>
+      <span class="banen" id="banen"></span>
+      <div class="rechts">
+        <span class="scorevak">SCORE <output id="score" data-t-title="scoreT">0</output></span>
+        <button type="button" id="schermen" aria-haspopup="true" aria-expanded="false"><kbd>F1</kbd>Windows</button>
+        <button type="button" id="pauze" aria-pressed="false"><kbd>F2</kbd><span data-t="pauze"></span></button>
+        <button type="button" id="snelheid" data-t-title="snelT"><kbd>F3</kbd><span>1×</span></button>
+        <button type="button" id="hulp"><kbd>F4</kbd><span data-t="instellingen"></span></button>
+        <button type="button" id="einde" data-t="einde"></button>
+      </div>
+    </header>
+    <div id="schermkeuze" hidden></div>
+    <div class="hoek"><button type="button" id="zoomin" data-t-title="inzoomen">+</button><button type="button" id="zoomuit" data-t-title="uitzoomen">−</button><button type="button" id="zoomveld" data-t="helVeld"></button></div>
     <div id="melding" role="alert" hidden></div>
+    <div id="regel"><div id="tip" aria-live="polite"></div><div id="verstaan" aria-live="polite"></div></div>
   </div>
 
-  <div id="strippen" data-t-label="strippen" hidden></div>
+  <div id="lijst" hidden></div>
   <div id="inzet" data-t-label="nadering" hidden><canvas id="lucht"></canvas></div>
   <div id="radio" data-t-label="radio" aria-live="polite" hidden><p class="leeg" data-t="radioLeeg"></p></div>
-  <div id="lijst" hidden></div>
+  <div id="strippen" data-t-label="strippen" hidden></div>
   <div id="banenpaneel" hidden><canvas id="banenbeeld"></canvas></div>
   <div id="weer" hidden><code id="metar"></code><dl id="windbanen"></dl></div>
 
   <footer id="balk">
     <div id="gekozen"></div>
-    <div id="midden"><div id="tip" aria-live="polite"></div><div id="knoppen"></div></div>
-    <div id="spreek">
-      <input id="invoer" data-t-placeholder="typ" autocomplete="off" spellcheck="false" data-t-label="typT">
-      <button type="button" id="ptt" data-t-title="pratenT"><i></i><span data-t="praten"></span> <kbd>Ctrl</kbd></button>
-    </div>
-    <div id="verstaan"></div>
+    <div id="invoervak"><span id="aanvulling" aria-hidden="true"></span><input id="invoer" autocomplete="off" spellcheck="false" autocapitalize="off" data-t-label="typT"></div>
+    <div id="knoppen"></div>
+    <button type="button" id="ptt" data-t-title="pratenT"><i></i><kbd>Ctrl</kbd><span data-t="praten"></span></button>
   </footer>
 </div>
 
@@ -150,6 +145,7 @@ $versie = substr(md5(implode('', $map) . implode('', array_map('md5_file', glob(
   <div class="mic"><select id="mic" data-t-label="mic"></select><button type="button" id="mictest" data-t="mic_test"></button></div>
   <div id="micbalk" hidden><i></i></div>
   <p id="micstand" class="t-dof" role="status"></p>
+  <label><input type="checkbox" id="geluid" checked> <span data-t="geluid"></span></label>
   <h2 data-t="toetsen"></h2>
   <dl>
     <dt><kbd>Ctrl</kbd> <span data-t="ingedrukt"></span></dt><dd data-t="k_spatie"></dd>
@@ -157,7 +153,7 @@ $versie = substr(md5(implode('', $map) . implode('', array_map('md5_file', glob(
     <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd data-t="k_pijl"></dd>
     <dt><kbd>Enter</kbd></dt><dd data-t="k_enter"></dd>
     <dt><kbd>Esc</kbd></dt><dd data-t="k_esc"></dd>
-    <dt><kbd>P</kbd></dt><dd data-t="k_p"></dd>
+    <dt><kbd>F1</kbd> – <kbd>F4</kbd></dt><dd data-t="k_p"></dd>
     <dt data-t="muis"></dt><dd data-t="k_muis"></dd>
   </dl>
   <div class="knoppen"><button type="button" class="hoofd" data-sluit data-t="sluiten"></button></div>

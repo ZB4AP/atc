@@ -1,17 +1,13 @@
 /* Grondradar: tekent het veld, de nadering en de vliegtuigen op een canvas. Slepen verschuift, het wiel zoomt. */
 import { NM } from './veld.js';
 
-const BASIS = { streep: '#cfd8e0', tekst: '#ffffff', V: '#7cc0ff', A: '#f4cf6b', vrij: '#6fdc9c', letop: '#ffb454', conflict: '#ff6b6b', doos: 'rgba(16,23,30,.82)' };
-/* Kleuren naar de schermen in de toren van Schiphol: grond is het groene scherm, lucht het grijze naderingsbeeld in de hoek */
-const KLEUREN = {
-  menu: { ...BASIS, grond: '#1b2530', taxi: '#586673', platform: '#3b4855', baan: '#0d1217', dof: '#7f909f', bezet: '#3a2226' },
-  grond: { ...BASIS, grond: '#2f9a49', taxi: '#4a4e50', platform: '#6a6e6e', baan: '#1d1f21', dof: '#0b2c13', bezet: '#8d1f1f', V: '#e4f2ff', A: '#ffe14d', naamDoos: true, doos: 'rgba(28,31,33,.88)', rand: '#14181a' },
-  lucht: { ...BASIS, grond: '#4f4a49', taxi: '#7d7674', platform: '#625c5a', baan: '#c9c2bd', dof: '#a39b97', bezet: '#ff6b6b', V: '#cfe3f5', A: '#ffe14d', doos: 'rgba(60,55,54,.8)' }
-};
+const KLEUR = { grond: '#0a1a2b', taxi: '#24506f', platform: '#11293f', baan: '#c5d6e4', stil: '#2f5470', dof: '#6f94b0', bezet: '#ff6b6b', V: '#7ef0c2', A: '#ffd34e', beide: '#ffffff', tekst: '#ffffff', regel: '#a5c0d4', letop: '#ff9d4d' };
+const TOESTEL = globalThis.Path2D && new Path2D('M0-13C1.8-13 2-9 2-6L12 2V5L2 2 1.6 8 5 11V13L0 11.5-5 13V11L-1.6 8-2 2-12 5V2L-2-6C-2-9-1.8-13 0-13Z');
+const raakt = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 
 export class Grondradar {
   constructor(canvas, veld, { vast = false, soort = 'menu' } = {}) {
-    Object.assign(this, { canvas, veld, vast, soort, K: KLEUREN[soort], c: canvas.getContext('2d'), cx: 0, cy: 0, s: .05, gekozen: null, onKies: () => {}, landing: [], start: [] });
+    Object.assign(this, { canvas, veld, vast, soort, K: KLEUR, label: new Map(), onMenu: () => {}, c: canvas.getContext('2d'), cx: 0, cy: 0, s: .05, gekozen: null, onKies: () => {}, landing: [], start: [] });
     const p = [...veld.punten, ...veld.banen.flatMap(b => [b.pa, b.pb])], xs = p.map(q => q[0]), ys = p.map(q => q[1]);
     this.kader = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     this.heelVeld(); this.#maat();
@@ -28,9 +24,10 @@ export class Grondradar {
   #pas(x0, y0, x1, y1, rand = 40) { if (!this.b) return; this.cx = (x0 + x1) / 2; this.cy = (y0 + y1) / 2; this.s = Math.min((this.b - rand * 2) / (x1 - x0), (this.h - rand * 2) / (y1 - y0)); }
   heelVeld() {
     this.stand = 'heel';
-    const [x0, y0, x1, y1] = this.kader; this.#pas(x0, y0, x1, y1);
-    // De grondradar is het hele scherm; het veld komt in het deel dat de vensters vrijlaten
-    if (this.soort === 'grond' && this.vrij !== true && this.b > 820) { const l = this.b * .285, o = this.h * .385, b = this.b - l, h = this.h - o; this.s = Math.min((b - 110) / (x1 - x0), (h - 92) / (y1 - y0)); this.cx = (x0 + x1) / 2 - l / 2 / this.s; this.cy = (y0 + y1) / 2 - o / 2 / this.s; } }
+    const [x0, y0, x1, y1] = this.kader; this.#pas(x0, y0, x1, y1, this.vast ? 74 : 40);
+    // Links staan de lijsten en rechtsboven de radio; het veld komt in het deel dat vrij blijft
+    if (this.soort === 'grond' && this.vrij !== true && this.b > 820) { const l = this.b * .27, r = this.b * .07, o = 50, n = 20; this.s = Math.min((this.b - l - r - 60) / (x1 - x0), (this.h - o - n - 60) / (y1 - y0)); this.cx = (x0 + x1) / 2 - (l - r) / 2 / this.s; this.cy = (y0 + y1) / 2 + (o - n) / 2 / this.s; }
+  }
   /** Veld met de eindnadering van de landingsbanen in beeld. */
   metLucht() {
     this.stand = 'lucht';
@@ -45,23 +42,49 @@ export class Grondradar {
   scherm(x, y) { return [this.b / 2 + (x - this.cx) * this.s, this.h / 2 - (y - this.cy) * this.s]; }
   wereld(px, py) { return [this.cx + (px - this.b / 2) / this.s, this.cy - (py - this.h / 2) / this.s]; }
 
+  /** De vlucht onder de muis: eerst het toestel, dan het label. */
+  #onder(px, py) {
+    let best = null, min = 20;
+    for (const v of this.vluchten ?? []) { if (this.soort === 'lucht' && !v.hoogte) continue; const [x, y] = this.scherm(v.x, v.y), d = Math.hypot(x - px, y - py); if (d < min) { min = d; best = v; } }
+    return best ?? this.#label(px, py);
+  }
+  #label(px, py) { for (const v of this.vluchten ?? []) { const l = this.label.get(v.id); if (!l?.zicht) continue; const [x, y] = this.scherm(v.x, v.y); if (raakt([px, py, 1, 1], [x + l.dx - 3, y + l.dy - 3, l.w + 6, l.h + 6])) return v; } return null; }
+
   #bedien() {
-    const el = this.canvas; let sleep = null, bewogen = 0;
-    el.addEventListener('pointerdown', e => { sleep = [e.clientX, e.clientY]; bewogen = 0; el.setPointerCapture(e.pointerId); });
-    el.addEventListener('pointermove', e => { if (!sleep) return; const dx = e.clientX - sleep[0], dy = e.clientY - sleep[1]; bewogen += Math.abs(dx) + Math.abs(dy); this.cx -= dx / this.s; this.cy += dy / this.s; sleep = [e.clientX, e.clientY]; if (bewogen > 6) this.stand = null; el.style.cursor = 'grabbing'; });
-    el.addEventListener('pointerup', e => {
-      el.style.cursor = ''; if (!sleep) return; sleep = null; if (bewogen > 6) return;
-      const r = el.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; let best = null, min = 22;
-      for (const v of this.vluchten ?? []) { const [x, y] = this.scherm(v.x, v.y), d = Math.hypot(x - px, y - py); if (d < min) { min = d; best = v; } }
-      this.onKies(best);
+    const el = this.canvas; let sleep = null, bewogen = 0, lab = null;
+    const plek = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    el.addEventListener('pointerdown', e => { if (e.button) return; sleep = [e.clientX, e.clientY]; bewogen = 0; lab = this.label.get(this.#label(...plek(e))?.id) ?? null; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', e => {
+      if (!sleep) { el.style.cursor = this.#onder(...plek(e)) ? 'pointer' : ''; return; }
+      const dx = e.clientX - sleep[0], dy = e.clientY - sleep[1]; bewogen += Math.abs(dx) + Math.abs(dy); sleep = [e.clientX, e.clientY];
+      if (lab) { lab.dx += dx; lab.dy += dy; if (bewogen > 6) lab.vast = true; } else { this.cx -= dx / this.s; this.cy += dy / this.s; if (bewogen > 6) this.stand = null; }
+      el.style.cursor = 'grabbing';
     });
-    el.addEventListener('wheel', e => { e.preventDefault(); const r = el.getBoundingClientRect(); this.zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    el.addEventListener('pointerup', e => { el.style.cursor = ''; if (!sleep) return; sleep = null; if (bewogen <= 6) this.onKies(this.#onder(...plek(e))); });
+    el.addEventListener('pointercancel', () => { sleep = null; });
+    const menu = e => { const v = this.#onder(...plek(e)); if (v) { e.preventDefault(); this.onKies(v); this.onMenu(v, e.clientX, e.clientY, el.ownerDocument); } };
+    el.addEventListener('dblclick', menu); el.addEventListener('contextmenu', e => { e.preventDefault(); menu(e); });
+    el.addEventListener('wheel', e => { e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, ...plek(e)); }, { passive: false });
+  }
+
+  /** Zoekt voor elk label een plek waar het niets bedekt. Een label dat de speler versleept, blijft waar het staat. */
+  #zetLabels(l, dicht) {
+    const vol = [...dicht]; for (const q of l) vol.push([q.x - q.r, q.y - q.r, q.r * 2, q.r * 2, 10]);
+    const straf = b => { let n = 0; for (const p of vol) if (raakt(b, p)) n += p[4]; if (b[0] < 4 || b[1] < 4 || b[0] + b[2] > this.b - 4 || b[1] + b[3] > this.h - 4) n += 30; return n; };
+    for (const q of l) {
+      const oud = this.label.get(q.v.id), box = (dx, dy) => [q.x + dx - 2, q.y + dy - 1, q.w + 4, q.h + 2];
+      if (oud?.vast) { Object.assign(oud, { w: q.w, h: q.h }); vol.push([...box(oud.dx, oud.dy), 20]); continue; }
+      let best = null, min = Infinity; const kan = (dx, dy, extra) => { const n = straf(box(dx, dy)) * 100 + extra; if (n < min) { min = n; best = [dx, dy]; } };
+      if (oud) kan(oud.dx, oud.dy, -25);
+      for (const r of [q.r + 6, q.r + 20, q.r + 38, q.r + 60]) for (let i = 0; i < 16; i++) { const h = -.7 + i * Math.PI / 8, c = Math.cos(h) * r, d = Math.sin(h) * r; kan(c < -.01 ? c - q.w : c, d < 0 ? d - q.h : d, r + i * .3); }
+      this.label.set(q.v.id, { dx: best[0], dy: best[1], w: q.w, h: q.h }); vol.push([...box(...best), 20]);
+    }
   }
 
   teken(vluchten = [], bezet = new Set()) {
     this.#maat(); if (!this.b || !this.h) return;
     const { c, veld, s, K } = this; this.vluchten = vluchten;
-    c.fillStyle = K.grond; c.fillRect(0, 0, this.b, this.h);
+    c.clearRect(0, 0, this.b, this.h); if (this.soort !== 'lucht') { c.fillStyle = K.grond; c.fillRect(0, 0, this.b, this.h); } const dicht = [];
     c.lineCap = 'round'; c.lineJoin = 'round';
 
     // Taxibanen en platform
@@ -71,12 +94,11 @@ export class Grondradar {
     pad((u, v, push) => push && !opBaan(u, v), K.platform, Math.max(1.6, 30 * s));
     pad((u, v, push) => !push && !opBaan(u, v), K.taxi, Math.max(this.soort === 'lucht' ? .7 : 2.4, 23 * s));
 
-    if (this.soort !== 'grond' || s < .03)
     // Eindnadering van de landingsbanen, met een streepje per mijl
     c.strokeStyle = K.dof; c.fillStyle = K.dof; c.lineWidth = 1; c.font = '11px "B612 Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const b of this.landing) {
       const k = veld.kop(b), [x0, y0] = this.scherm(...k.drempel), [x1, y1] = this.scherm(k.drempel[0] - k.dx * 12 * NM, k.drempel[1] - k.dy * 12 * NM);
-      c.setLineDash([6, 6]); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]);
+      c.setLineDash([2, 6]); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]);
       for (let n = 1; n <= 12; n++) {
         const [x, y] = this.scherm(k.drempel[0] - k.dx * n * NM, k.drempel[1] - k.dy * n * NM), l = n % 5 ? 4 : 8;
         c.beginPath(); c.moveTo(x - k.dy * l, y - k.dx * l); c.lineTo(x + k.dy * l, y + k.dx * l); c.stroke();
@@ -85,16 +107,15 @@ export class Grondradar {
     }
 
     // Banen
+    c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const [i, b] of veld.banen.entries()) {
-      const [x0, y0] = this.scherm(...b.pa), [x1, y1] = this.scherm(...b.pb), w = Math.max(3.5, b.breedte * 1.2 * s);
-      c.lineCap = 'butt'; c.strokeStyle = bezet.has(i) ? K.bezet : K.baan; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-      c.beginPath();
-      if (w > 9) { c.strokeStyle = '#cfd8e0'; c.setLineDash([w * .9, w * .9]); c.lineWidth = Math.max(1, w * .06); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]); }
-      c.lineCap = 'round';
+      const [x0, y0] = this.scherm(...b.pa), [x1, y1] = this.scherm(...b.pb), aan = [b.a, b.b].some(n => this.landing.includes(n) || this.start.includes(n)), w = Math.max(this.soort === 'lucht' ? 2.5 : 5, b.breedte * 1.3 * s);
+      c.lineCap = 'butt'; c.strokeStyle = bezet.has(i) ? K.bezet : aan ? K.baan : K.stil; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.lineCap = 'round';
+      for (let n = 0; n <= 30; n++) dicht.push([x0 + (x1 - x0) * n / 30 - 3, y0 + (y1 - y0) * n / 30 - 3, 6, 6, 1]);
       for (const naam of [b.a, b.b]) {
-        const k = veld.kop(naam), [x, y] = this.scherm(k.drempel[0] - k.dx * 190 - k.dx * 9 / s, k.drempel[1] - k.dy * 190 - k.dy * 9 / s);
-        const land = this.landing.includes(naam), st = this.start.includes(naam);
-        c.font = `700 ${land || st ? 14 : 12}px "B612 Mono", monospace`; c.fillStyle = land && st ? K.vrij : land ? K.A : st ? K.V : K.dof; if (K.naamDoos && (land || st)) { const b = c.measureText(naam).width + 8, f = c.fillStyle; c.fillStyle = K.doos; c.fillRect(x - b / 2, y - 9, b, 18); c.fillStyle = f; } if (this.soort !== 'lucht' || land || st) c.fillText(naam, x, y);
+        const k = veld.kop(naam), land = this.landing.includes(naam), st = this.start.includes(naam), uit = land || st ? 17 : 13; if (this.soort === 'lucht' && !land && !st) continue;
+        const [x, y] = this.scherm(...k.drempel).map((q, j) => q + (j ? k.dy : -k.dx) * uit);
+        c.font = `700 ${land || st ? this.soort === 'lucht' ? 13 : 17 : 12}px "B612 Mono", monospace`; c.fillStyle = land && st ? K.beide : land ? K.A : st ? K.V : K.dof; c.fillText(naam, x, y); dicht.push([x - 16, y - 10, 32, 20, 8]);
       }
     }
 
@@ -109,34 +130,33 @@ export class Grondradar {
       c.stroke(); c.setLineDash([]);
     }
 
+    // De gate van een gekozen aankomst
+    const gk = kz?.soort === 'A' && !kz.hoogte && veld.gates.find(g => g.naam === kz.gate);
+    if (gk && this.soort !== 'lucht') { const [x, y] = this.scherm(...veld.punten[gk.n]); c.strokeStyle = c.fillStyle = K.A; c.lineWidth = 2; c.beginPath(); c.arc(x, y, Math.max(7, gk.r * s), 0, 7); c.stroke(); c.font = '700 12px "B612 Mono", monospace'; c.fillText(gk.naam, x, y - Math.max(7, gk.r * s) - 9); }
+
     // Vliegtuigen
-    c.textAlign = 'left';
+    c.textAlign = 'left'; const met = [];
     for (const v of vluchten) {
-      const [x, y] = this.scherm(v.x, v.y); if (x < -80 || x > this.b + 80 || y < -40 || y > this.h + 40) continue;
-      if (this.soort === 'lucht' && !v.hoogte) continue;
-      const kleur = K[v.soort], r = Math.max(this.soort === 'lucht' ? 4 : 6, (v.zog === 'H' ? 32 : 22) * s), h = v.koers * Math.PI / 180, gek = v.id === this.gekozen;
-      c.globalAlpha = v.opFreq || gek ? 1 : .55;
-      c.save(); c.translate(x, y); c.rotate(h); c.beginPath(); c.moveTo(0, -r * 1.25); c.lineTo(r * .8, r); c.lineTo(0, r * .55); c.lineTo(-r * .8, r); c.closePath();
-      c.fillStyle = kleur; if (K.rand) { c.strokeStyle = K.rand; c.lineWidth = 2; c.stroke(); } c.fill(); c.restore();
-      if (gek) { c.strokeStyle = K.tekst; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, r + 7, 0, 7); c.stroke(); }
-      if (v.roept) { c.strokeStyle = K.letop; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r + 11, 0, 7); c.stroke(); }
-      // Label: op de grond alleen van dichtbij of als de vlucht op de frequentie zit
-      if (this.soort === 'lucht') { // klein beeld: alleen roepnaam en hoogte, en alleen wat vliegt
-        if (v.hoogte > 0) { c.font = '11px "B612 Mono", monospace'; c.fillStyle = gek ? K.tekst : kleur; const links = x > this.b * .6; c.textAlign = links ? 'right' : 'left'; c.fillText(v.id, x + (links ? -10 : 10), y - 6); c.fillText(String(Math.round(v.hoogte / 100)).padStart(3, '0'), x + (links ? -10 : 10), y + 6); c.textAlign = 'left'; }
-      } else if (v.opFreq || gek || v.hoogte > 0 || s > .12) {
-        const regel2 = v.hoogte > 0 ? `${String(Math.round(v.hoogte / 100)).padStart(3, '0')} ${Math.round(v.snelheid / .5144)}` + (v.fase === 'nadering' ? ` ${(v.d / NM).toFixed(1)}` : '') : `${v.type} ${v.baan ?? ''}`;
-        c.font = '700 12px "B612 Mono", monospace'; const lx = x + r + 10, ly = y - r - 12, br = Math.max(c.measureText(v.id).width, c.measureText(regel2).width) + 8;
-        c.strokeStyle = kleur; c.lineWidth = 1; c.beginPath(); c.moveTo(x + r * .6, y - r * .6); c.lineTo(lx, ly + 14); c.stroke();
-        c.fillStyle = K.doos; c.fillRect(lx - 3, ly - 9, br, 30);
-        c.fillStyle = gek ? K.tekst : kleur; c.fillText(v.id, lx + 1, ly); c.font = '11px "B612 Mono", monospace'; c.fillStyle = K.tekst; c.fillText(regel2, lx + 1, ly + 14);
+      const [x, y] = this.scherm(v.x, v.y), l = this.label.get(v.id); if (l) l.zicht = false;
+      if (x < -20 || x > this.b + 20 || y < -20 || y > this.h + 20 || (this.soort === 'lucht' && !v.hoogte)) continue;
+      const gek = v.id === this.gekozen, kleur = gek ? K.tekst : K[v.soort], r = Math.max(this.soort === 'lucht' ? 6 : v.fase === 'gate' ? 6 : 9, (v.zog === 'H' ? 34 : 22) * s);
+      c.globalAlpha = v.opFreq || gek ? 1 : .6; c.save(); c.translate(x, y); c.rotate(v.koers * Math.PI / 180); c.scale(r / 13, r / 13); c.fillStyle = kleur; c.fill(TOESTEL); c.restore();
+      if (v.roept) { c.strokeStyle = K.letop; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r + 6, 0, 7); c.stroke(); }
+      if (v.opFreq || gek || v.hoogte > 0 || (v.fase !== 'gate' && s > .06)) {
+        const klein = this.soort === 'lucht', regel2 = v.hoogte > 0 ? `${String(Math.round(v.hoogte / 100)).padStart(3, '0')} ${Math.round(v.snelheid / .5144)}` : `${v.type} ${v.soort === 'V' ? v.baan ?? '' : v.gate ?? ''}`, px = klein ? 7.9 : 8.5;
+        met.push({ v, x, y, r, gek, kleur, regel2, klein, w: Math.max(v.id.length * px, regel2.length * (klein ? 7.3 : 7.9)), h: klein ? 28 : 31 });
       }
       c.globalAlpha = 1;
     }
+    const nu = globalThis.performance?.now() ?? 0; if (nu - (this.labelOm ?? -1e9) > 500 || met.some(q => !this.label.has(q.v.id))) { this.labelOm = nu; met.sort((p, q) => q.gek - p.gek); this.#zetLabels(met, dicht); }
+    for (const q of met) {
+      const l = this.label.get(q.v.id), x = q.x + l.dx, y = q.y + l.dy, mx = Math.max(x, Math.min(x + l.w, q.x)), my = Math.max(y, Math.min(y + l.h, q.y)), d = Math.hypot(mx - q.x, my - q.y); l.zicht = true;
+      c.globalAlpha = q.v.opFreq || q.gek ? 1 : .6;
+      if (d > q.r + 9) { const f = (q.r + 3) / d; c.strokeStyle = q.kleur; c.lineWidth = 1; c.beginPath(); c.moveTo(q.x + (mx - q.x) * f, q.y + (my - q.y) * f); c.lineTo(mx, my); c.stroke(); }
+      const links = l.dx + l.w / 2 < 0; c.textAlign = links ? 'right' : 'left'; const tx = links ? x + l.w : x;
+      c.font = `700 ${q.klein ? 13 : 14}px "B612 Mono", monospace`; c.fillStyle = q.kleur; c.fillText(q.v.id, tx, y + 8); c.font = `${q.klein ? 12 : 13}px "B612 Mono", monospace`; c.fillStyle = K.regel; c.fillText(q.regel2, tx, y + 23); c.textAlign = 'left'; c.globalAlpha = 1;
+    }
+    if (this.label.size > 150) for (const id of this.label.keys()) if (!vluchten.some(v => v.id === id)) this.label.delete(id);
 
-    if (this.vast) return;
-    // Schaalbalk
-    const m = [50, 100, 200, 500, 1000, 1852, 1852 * 2, 1852 * 5].find(q => q * s > 60) ?? 1852 * 10;
-    c.strokeStyle = K.dof; c.fillStyle = K.dof; c.lineWidth = 1; c.beginPath(); c.moveTo(14, this.h - 14); c.lineTo(14 + m * s, this.h - 14); c.moveTo(14, this.h - 18); c.lineTo(14, this.h - 10); c.moveTo(14 + m * s, this.h - 18); c.lineTo(14 + m * s, this.h - 10); c.stroke();
-    c.font = '11px "B612 Mono", monospace'; c.fillText(m >= 1852 ? `${m / 1852} NM` : `${m} m`, 14, this.h - 26);
   }
 }

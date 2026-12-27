@@ -7,18 +7,36 @@ export const KNOP = { oplijnen: 'Line up and wait', start: 'Cleared for take-off
   kruisen: 'Cross runway', wacht: 'Hold position', stop: 'Stop immediately', over: 'Contact departure' };
 
 const zet = (el, html) => { if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } };
+/** De opdrachten die nu kunnen, met de volledige zin als uitleg. Beginners krijgen alleen wat ze nodig hebben. */
+export function keuzes(v, sim) {
+  const adv = sim.regel.tips ? sim.advies(v) : null, kan = sim.kan(v).filter(k => !sim.regel.tips || !['door', 'oplijnen'].includes(k));
+  return kan.map(k => ({ k, naam: KNOP[k], goed: adv?.o === k, zin: schrijf(atcZin({ soort: k, naar: sim.naar?.(v, k) ?? 'departure', baan: v.wachtOp != null ? sim.veld.banen[v.wachtOp].a : v.baan }, v, sim)) }));
+}
+const knop = (q, i) => `<button type="button" data-o="${q.k}" class="${q.k === 'stop' || q.k === 'doorstart' ? 'gevaar' : ''}${q.goed ? ' goed' : ''}" title="${q.zin}"><kbd>${i + 1}</kbd>${q.naam}</button>`;
 
 export function tekenBalk(elNaam, elKnoppen, elTip, v, sim) {
-  if (!v) { zet(elNaam, `${t('geenKeuze')}<small>${t('kiesUitleg')}</small>`); zet(elKnoppen, ''); zet(elTip, ''); return; }
-  zet(elNaam, `${v.id}<small>${t('vlucht' + v.soort, { roep: v.roep, type: v.type, baan: v.baan ?? '' })}</small>`);
-  const kan = sim.kan(v), adv = sim.regel.tips ? sim.advies(v) : null;
+  if (!v) { zet(elNaam, `<small>${t('kiesUitleg')}</small>`); zet(elKnoppen, ''); zet(elTip, ''); return; }
+  zet(elNaam, `${v.id}<small>${v.type} ${v.soort === 'A' && !v.hoogte ? v.gate ?? '' : v.baan ?? ''}</small>`);
+  const adv = sim.regel.tips ? sim.advies(v) : null, l = keuzes(v, sim);
   zet(elTip, adv ? t(adv.tekst, adv.waarden) : '');
-  if (!kan.length) return zet(elKnoppen, `<span class="tip">${t(v.opFreq ? 'nietsTeDoen' : 'nietOpFreq')}</span>`);
-  if (!sim.regel.knoppen) return zet(elKnoppen, `<span class="tip">${t('zelfPraten')}</span>`);
-  // Beginners krijgen alleen wat ze nodig hebben
-  const toon = sim.regel.tips ? kan.filter(k => !['door', 'oplijnen'].includes(k)) : kan;
-  zet(elKnoppen, toon.map((k, i) => {
-    const zin = schrijf(atcZin(k === 'over' ? { soort: k, naar: 'departure' } : { soort: k, baan: v.wachtOp != null ? sim.veld.banen[v.wachtOp].a : v.baan }, v, sim));
-    return `<button type="button" data-o="${k}" class="${k === 'stop' || k === 'doorstart' ? 'gevaar' : ''}${adv?.o === k ? ' goed' : ''}" title="${zin}"><kbd>${i + 1}</kbd>${KNOP[k]}</button>`;
-  }).join(''));
+  if (!l.length) return zet(elKnoppen, `<span class="stil">${t(v.opFreq ? 'nietsTeDoen' : 'nietOpFreq')}</span>`);
+  zet(elKnoppen, sim.regel.knoppen ? l.map(knop).join('') : `<span class="stil">${t('zelfPraten')}</span>`);
+}
+
+/** Menu met opdrachten bij een vliegtuig, op de plek van de muis. doe(soort) voert uit. */
+export function vluchtMenu(doc, x, y, v, sim, doe) {
+  doc.querySelector('.vluchtmenu')?.remove(); const l = sim.regel.knoppen ? keuzes(v, sim) : [], m = doc.createElement('div'); m.className = 'vluchtmenu';
+  m.innerHTML = `<b>${v.id}</b>${l.map(knop).join('') || `<span class="stil">${t(v.opFreq ? sim.regel.knoppen ? 'nietsTeDoen' : 'zelfPraten' : 'nietOpFreq')}</span>`}`; doc.body.append(m);
+  const w = doc.defaultView; m.style.left = Math.min(x + 6, w.innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(y + 6, w.innerHeight - m.offsetHeight - 8) + 'px';
+  const weg = e => { if (e?.target && m.contains(e.target) && e.type === 'pointerdown') return; m.remove(); doc.removeEventListener('pointerdown', weg, true); doc.removeEventListener('keydown', weg, true); };
+  doc.addEventListener('pointerdown', weg, true); doc.addEventListener('keydown', weg, true); m.onclick = e => { const k = e.target.closest('[data-o]'); if (k) { weg(); doe(k.dataset.o); } };
+}
+
+/** Vult aan wat er op de opdrachtregel staat: eerst een roepnaam, daarna een opdracht. Geeft de hele regel, of ''. */
+export function vulAan(tekst, v, sim) {
+  if (!tekst.trim()) return ''; const l = tekst.toLowerCase();
+  const zinnen = w => sim.kan(w).map(k => KNOP[k].toLowerCase()), vind = (begin, w) => zinnen(w).map(z => begin + z).find(z => z.startsWith(l) && z.length > l.length);
+  if (v) { const z = vind('', v); if (z) return tekst + z.slice(l.length); }
+  for (const w of sim.opFreq) { const id = w.id.toLowerCase(); if (l.startsWith(id + ' ')) { const z = vind(id + ' ', w); return z ? tekst + z.slice(l.length) : ''; } }
+  const w = sim.opFreq.find(q => q.id.toLowerCase().startsWith(l)); return w ? tekst + w.id.slice(tekst.length) + ' ' : '';
 }

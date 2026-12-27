@@ -10,7 +10,7 @@ import { tekenLijst, tekenBanen } from './schermen.js';
 import { Vensters } from './vensters.js';
 import { Grondradar } from './grondradar.js';
 import { tekenStrippen } from './strippen.js';
-import { tekenBalk } from './balk.js';
+import { tekenBalk, vluchtMenu, vulAan } from './balk.js';
 import { Radio } from './radio.js';
 import { Spraak } from './spraak.js';
 
@@ -102,35 +102,37 @@ function hervat(s) {
 
 function speel(eersteRegel) {
   const { weer, combinatie, regel } = sim, w = weer.wind;
-  $('#start').hidden = true; $('#werk').hidden = false; $('#werk').classList.toggle('eenvoudig', !regel.metar); $('#invoer').hidden = !regel.typen; document.title = `${veld.icao} Tower – ATC Simulator`;
-  $('#veldnaam').textContent = veld.naam; $('#positienaam').textContent = 'Tower'; $('#frequentie').textContent = veld.freq.twr;
-  $('#banen').innerHTML = `<i class="t-aankomst" title="${t('landingsbanen')}">↓ ${combinatie.landing.join(' ')}</i><i class="t-vertrek" title="${t('startbanen')}">↑ ${combinatie.start.join(' ')}</i>`;
-  $('#windkort').textContent = w.kt < 3 ? 'wind calm' : `${w.vrb ? 'VRB' : String(w.richting).padStart(3, '0')}°/${w.kt}${w.vlaag ? 'G' + w.vlaag : ''} kt`;
+  $('#start').hidden = true; $('#werk').hidden = false; $('#werk').classList.toggle('eenvoudig', !regel.metar); $('#invoervak').hidden = !regel.typen; document.title = `${veld.icao} Tower – ATC Simulator`;
+  $('#frequentie').textContent = `${veld.roep.toUpperCase()} TWR ${veld.freq.twr}`;
+  $('#banen').innerHTML = `<i class="t-aankomst" title="${t('landingsbanen')}">ARR ${combinatie.landing.join(' ')}</i><i class="t-vertrek" title="${t('startbanen')}">DEP ${combinatie.start.join(' ')}</i>`;
+  $('#windkort').textContent = `${w.kt < 3 ? 'CALM' : `${w.vrb ? 'VRB' : String(w.richting).padStart(3, '0')}/${String(w.kt).padStart(2, '0')}${w.vlaag ? 'G' + w.vlaag : ''}`}  Q${weer.qnh}`;
   $('#metar').textContent = dienst.metar;
   $('#windbanen').innerHTML = `<dt>ATIS</dt><dd>${atisLetter(sim.begin)}, QNH ${weer.qnh}${dienst.verzonnen ? t('verzonnen') : ''}</dd>`
     + [...new Set([...combinatie.landing, ...combinatie.start])].map(b => { const q = windOpBaan(w, veld.kop(b).koers); return `<dt>${t('baan', { b })}</dt><dd>${q.tegen >= 0 ? t('tegen', { n: q.tegen }) : t('rug', { n: -q.tegen })}, ${t('dwars', { n: q.dwars })}</dd>`; }).join('');
   $('#start').remove(); // het voorbeeld hoeft niet meer mee te tekenen
   // De eigen indeling, los voor de eenvoudige en de volledige werkplek
-  const soort = 'indeling3-' + (regel.metar ? 'vol' : 'eenvoudig');
+  const soort = 'indeling4-' + (regel.metar ? 'vol' : 'eenvoudig');
   vensters = new Vensters($('#vlak'), [
-    { id: 'strips', el: $('#strippen'), titel: t('strippen'), kort: 'Strips', std: regel.metar ? [.006, .625, .46, .365] : [.006, .625, .56, .365], open: true },
-    { id: 'nadering', el: $('#inzet'), titel: t('nadering'), kort: 'Approach', std: [.006, .01, .27, .6], open: true },
-    { id: 'radio', el: $('#radio'), titel: t('radio'), kort: 'Radio', std: regel.metar ? [.471, .625, .265, .365] : [.571, .625, .423, .365], open: true },
-    { id: 'lijst', el: $('#lijst'), titel: t('lijst'), kort: 'List', std: [.741, .625, .253, .365], open: regel.metar },
-    { id: 'weer', el: $('#weer'), titel: t('weerAtis'), kort: 'Weather', std: [.7, .01, .27, .25], open: false },
-    { id: 'banen', el: $('#banenpaneel'), titel: t('banenpaneel'), kort: 'Runways', std: [.76, .27, .23, .34], open: false }
+    { id: 'lijst', el: $('#lijst'), titel: t('lijst'), std: [.008, .06, .255, .5], open: true },
+    { id: 'nadering', el: $('#inzet'), titel: t('nadering'), std: [.008, .57, .255, .42], open: true },
+    { id: 'radio', el: $('#radio'), titel: t('radio'), std: [.742, .06, .25, .3], open: true },
+    { id: 'strips', el: $('#strippen'), titel: t('strippen'), std: [.27, .66, .46, .33], open: false },
+    { id: 'weer', el: $('#weer'), titel: t('weerAtis'), std: [.742, .38, .25, .24], open: false },
+    { id: 'banen', el: $('#banenpaneel'), titel: t('banenpaneel'), std: [.77, .64, .22, .34], open: false }
   ], bewaar.lees(soort, null), s => { bewaar.zet(soort, s); vensterKnoppen(); }, w => {
     if (w) toetsenIn(w); else { $('#melding').textContent = t('popup'); $('#melding').hidden = false; meldingTot = performance.now() + 9000; }
   });
-  $('#alleslos').onclick = () => vensters.aantalLos ? vensters.terug() : vensters.allesLos();
-  vensterKnoppen(); $('#vensterknoppen').onclick = e => { const k = e.target.closest('[data-v]'); if (k) vensters.toon(k.dataset.v); }; $('#indeling').hidden = false; $('#indeling').onclick = () => { vensters.herstel(); radar.heelVeld(); $('#toetsen').close(); };
-  radar = new Grondradar($('#radar'), veld, { soort: 'grond' }); lucht = new Grondradar($('#lucht'), veld, { soort: 'lucht' }); for (const q of [radar, lucht]) Object.assign(q, { landing: combinatie.landing, start: combinatie.start, onKies: v => kies(v?.id ?? null) });
+  const keuze = $('#schermkeuze'); keuze.onclick = e => { const k = e.target.closest('button'); if (!k) return; const { v, los, a } = k.dataset;
+    if (v) vensters.toon(v); if (los) vensters.zetLos(los); if (a === 'los') vensters.allesLos(); if (a === 'terug') vensters.terug(); if (a === 'std') { vensters.herstel(); radar.heelVeld(); } vensterKnoppen(); };
+  vensterKnoppen(); $('#indeling').hidden = false; $('#indeling').onclick = () => { vensters.herstel(); radar.heelVeld(); $('#toetsen').close(); };
+  radar = new Grondradar($('#radar'), veld, { soort: 'grond' }); lucht = new Grondradar($('#lucht'), veld, { soort: 'lucht' }); for (const q of [radar, lucht]) Object.assign(q, { landing: combinatie.landing, start: combinatie.start, onKies: v => kies(v?.id ?? null), onMenu: (v, x, y, doc) => vluchtMenu(doc, x, y, v, sim, k => geef(v, k)) });
   radar.heelVeld(); lucht.metLucht(); $('#lijst').onclick = e => { const r = e.target.closest('[data-id]'); if (r) kies(r.dataset.id); };
   spraak.warm(); spraak.bereid().then(goed => { if (!goed) toonFout(); }); bedien(); vorige = performance.now(); draai(); radio.systeem(eersteRegel, sim.klok);
   setInterval(() => { if (!pauze) slaOp(); }, 10000); addEventListener('pagehide', slaOp);
 }
 
-const vensterKnoppen = () => { if (vensters) $('#alleslos').textContent = t(vensters.aantalLos ? 'allesterug' : 'alleslos'); $('#vensterknoppen').innerHTML = [...vensters?.l.values() ?? []].map(v => `<button type="button" data-v="${v.id}" aria-pressed="${v.open}">${v.kort}</button>`).join(''); };
+const vensterKnoppen = () => { if (vensters) $('#schermkeuze').innerHTML = [...vensters.l.values()].map(v => `<div><button type="button" data-v="${v.id}" aria-pressed="${v.open}"><i></i>${v.titel}</button><button type="button" data-los="${v.id}">${v.los ? 'Show' : 'Pop out'}</button></div>`).join('') + `<hr><button type="button" data-a="los" title="${t('alleslosT')}">${t('alleslos')}</button>${vensters.aantalLos ? `<button type="button" data-a="terug">${t('allesterug')}</button>` : ''}<button type="button" data-a="std">${t('indeling')}</button>`; };
+const toonSchermen = (open = $('#schermkeuze').hidden) => { $('#schermkeuze').hidden = !open; $('#schermen').setAttribute('aria-expanded', open); };
 
 /* ── elke beeldverversing ── */
 function beeld(nu) {
@@ -142,8 +144,8 @@ function beeld(nu) {
   for (const q of vensters.isOpen('nadering') ? [radar, lucht] : [radar]) { q.gekozen = gekozen; q.teken(sim.vluchten, bezet); }
   if (nu - (beeld.traag ?? 0) > 250) {
     beeld.traag = nu;
-    tekenStrippen($('#strippen'), sim, gekozen); if (vensters.isOpen('lijst')) tekenLijst($('#lijst'), sim); if (vensters.isOpen('banen')) tekenBanen($('#banenbeeld'), veld, sim, bezet); tekenBalk($('#gekozen'), $('#knoppen'), $('#tip'), sim.vlucht(gekozen), sim);
-    $('#klok').textContent = sim.klok.toISOString().slice(11, 19) + ' UTC'; $('#score').textContent = sim.score;
+    if (vensters.isOpen('strips')) tekenStrippen($('#strippen'), sim, gekozen); if (vensters.isOpen('lijst')) tekenLijst($('#lijst'), sim, gekozen); if (vensters.isOpen('banen')) tekenBanen($('#banenbeeld'), veld, sim, bezet); tekenBalk($('#gekozen'), $('#knoppen'), $('#tip'), sim.vlucht(gekozen), sim);
+    $('#klok').textContent = sim.klok.toISOString().slice(11, 19); $('#score').textContent = sim.score;
     if (meldingTot && nu > meldingTot) { $('#melding').hidden = true; meldingTot = 0; }
     if (gekozen && !sim.vlucht(gekozen)) gekozen = null;
   }
@@ -154,7 +156,11 @@ function draai() {
   try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 100)'], { type: 'text/javascript' }))); w.onmessage = () => { const nu = performance.now(); if (nu - vorige > 180) beeld(nu); }; } catch { /* dan alleen als het venster zichtbaar is */ }
 }
 
-function kies(id) { gekozen = id; }
+function kies(id) { gekozen = id; aanvul(); }
+/** Een opdracht met een knop, cijfertoets of het menu bij het vliegtuig. */
+function geef(v, k) { if (k && sim.vlucht(v?.id)) voer(v, [k === 'over' ? { soort: 'over', naar: sim.naar?.(v, k) ?? 'departure' } : { soort: k }], true); }
+/** Grijze tekst achter wat er getypt is; pijl rechts of Tab neemt hem over. */
+function aanvul() { const i = $('#invoer'); if (!i || !sim) return ''; const heel = vulAan(i.value, sim.vlucht(gekozen), sim); $('#aanvulling').textContent = heel || (i.value ? '' : gekozen ? '' : t('tikEnter')); return heel; }
 
 /** Tijdens het praten: rood als de microfoon echt loopt, met de tekst die al verstaan is. */
 function live(soort, tekst) { if (!$('#ptt').matches('.open, .aan')) return; $('#ptt').classList.replace('open', 'aan'); $('#verstaan').className = ''; $('#verstaan').textContent = tekst || t('s_praat'); }
@@ -188,8 +194,16 @@ function zin(zinnen, gesproken) {
 /* ── bediening ── */
 function bedien() {
   $('#strippen').addEventListener('click', e => { const s = e.target.closest('.strip'); if (s) kies(s.dataset.id); });
-  $('#knoppen').addEventListener('click', e => { const k = e.target.closest('[data-o]'), v = sim.vlucht(gekozen); if (k && v) voer(v, [k.dataset.o === 'over' ? { soort: 'over', naar: 'departure' } : { soort: k.dataset.o }], true); });
-  $('#invoer').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { const t = e.target.value.trim(); zin([t, ...(gekozen ? [`${gekozen} ${t}`] : [])], false); e.target.value = ''; } else if (e.key === 'Escape') e.target.blur(); });
+  $('#knoppen').addEventListener('click', e => { const k = e.target.closest('[data-o]'); if (k) geef(sim.vlucht(gekozen), k.dataset.o); });
+  const inv = $('#invoer'), log = []; let plek = 0; inv.addEventListener('input', aanvul);
+  inv.addEventListener('keydown', e => {
+    const heel = aanvul();
+    if (e.key === 'Enter' && inv.value.trim()) { const z = inv.value.trim(); log.push(z); plek = log.length; zin([...(gekozen ? [`${gekozen} ${z}`] : []), z].sort((a, b) => !!vertaal(a, sim.opFreq, veld.baannamen).fout - !!vertaal(b, sim.opFreq, veld.baannamen).fout), false); inv.value = ''; aanvul(); }
+    else if (heel && (e.key === 'Tab' || (e.key === 'ArrowRight' && inv.selectionStart === inv.value.length))) { e.preventDefault(); inv.value = heel; aanvul(); }
+    else if (e.key === 'ArrowUp' && log.length) { e.preventDefault(); plek = Math.max(0, plek - 1); inv.value = log[plek]; aanvul(); }
+    else if (e.key === 'ArrowDown' && log.length) { e.preventDefault(); plek = Math.min(log.length, plek + 1); inv.value = log[plek] ?? ''; aanvul(); }
+    else if (e.key === 'Escape') { inv.value = ''; aanvul(); inv.blur(); }
+  });
 
   const ptt = $('#ptt'); let praat = false;
   const aan = async () => { if (praat) return; praat = true; radio.wek(); radio.stil(); if (!spraak.motor) { toonFout(); praat = false; return; } ptt.classList.add('open'); $('#verstaan').className = ''; $('#verstaan').textContent = t('s_start');
@@ -204,22 +218,21 @@ function bedien() {
   w.addEventListener('keydown', e => {
     if (isPtt(e)) { if (!e.repeat && !e.altKey && !document.querySelector('dialog[open]')) aan(); return; }
     if (praat) { afbreken(); return; }
+    const f = { F1: () => toonSchermen(), F2: wissel, F3: sneller, F4: openInstellingen }[e.key]; if (f && !e.altKey && !e.ctrlKey && !document.querySelector('dialog[open]')) { e.preventDefault(); if (!e.repeat) f(); return; }
     if (e.target.closest('input, select, dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Enter' && sim.regel.typen && !e.target.closest('button')) { e.preventDefault(); window.focus(); $('#invoer').focus(); }
-    else if (e.key === 'Escape') kies(null);
-    else if (e.key.toLowerCase() === 'p') wissel();
-    else if (/^[1-4]$/.test(e.key)) $('#knoppen').querySelectorAll('[data-o]')[e.key - 1]?.click();
-    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = [...$('#strippen').querySelectorAll('.strip:not(.stil)')].map(s => s.dataset.id); if (l.length) { const i = l.indexOf(gekozen); kies(l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1) + (i < 0 && e.key === 'ArrowUp' ? 1 : 0)) % l.length]); } }
+    if (sim.regel.typen && /^[a-z]$/i.test(e.key)) { window.focus(); $('#invoer').focus(); }
+    else if (e.key === 'Escape') { if (!$('#schermkeuze').hidden) toonSchermen(false); else kies(null); }
+    else if (/^[1-6]$/.test(e.key)) $('#knoppen').querySelectorAll('[data-o]')[e.key - 1]?.click();
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = [...$('#lijst').querySelectorAll('button:not(.stil)')].map(s => s.dataset.id); if (l.length) { const i = l.indexOf(gekozen); kies(l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1) + (i < 0 && e.key === 'ArrowUp' ? 1 : 0)) % l.length]); } }
   }, true);
   w.addEventListener('keyup', e => { if (isPtt(e)) uit(); }, true); w.addEventListener('blur', () => { if (praat) afbreken(); });
   };
   toetsenIn(window);
 
-  const wissel = () => { pauze = !pauze; $('#pauze').setAttribute('aria-pressed', pauze); $('#pauze').textContent = t(pauze ? 'verder' : 'pauze'); if (pauze) radio.stil(); };
-  $('#pauze').onclick = wissel;
-  $('#snelheid').onclick = e => { snel = snel === 1 ? 2 : snel === 2 ? 4 : 1; e.target.textContent = snel + '×'; };
-  $('#geluid').onclick = e => { radio.aan = !radio.aan; e.target.setAttribute('aria-pressed', radio.aan); bewaar.zet('geluid', radio.aan); if (!radio.aan) radio.stil(); };
-  $('#geluid').setAttribute('aria-pressed', radio.aan);
+  const wissel = () => { pauze = !pauze; $('#pauze').setAttribute('aria-pressed', pauze); $('#pauze span').textContent = t(pauze ? 'verder' : 'pauze'); if (pauze) radio.stil(); };
+  const sneller = () => { snel = snel === 1 ? 2 : snel === 2 ? 4 : 1; $('#snelheid span').textContent = snel + '×'; };
+  $('#pauze').onclick = wissel; $('#snelheid').onclick = sneller; $('#schermen').onclick = () => toonSchermen();
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#schermkeuze, #schermen')) toonSchermen(false); });
   $('#zoomin').onclick = () => radar.zoom(1.4); $('#zoomuit').onclick = () => radar.zoom(1 / 1.4); $('#zoomveld').onclick = () => radar.heelVeld();
   $('#hulp').onclick = openInstellingen;
   $('#einde').onclick = () => {
@@ -249,6 +262,7 @@ async function meetMic() {
 }
 
 function instellingen() {
+  $('#geluid').checked = bewaar.lees('geluid', true); $('#geluid').onchange = e => { bewaar.zet('geluid', e.target.checked); if (radio) { radio.aan = e.target.checked; if (!radio.aan) radio.stil(); } };
   $('#mictest').onclick = () => { if (meting) stopMeting(); else meetMic(); };
   $('#mic').onchange = async e => { bewaar.zet('mic', e.target.value); spraak.kiesMic(e.target.value); if (meting) { stopMeting(); await meetMic(); } };
   $('#toetsen').addEventListener('close', () => { stopMeting(); $('#micstand').textContent = ''; });
