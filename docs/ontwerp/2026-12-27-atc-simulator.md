@@ -1,6 +1,6 @@
 # ATC-simulator: ontwerp
 
-Datum: 27 december 2026. Status: ter goedkeuring.
+Datum: 27 december 2026. Status: goedgekeurd op 27 december 2026.
 
 ## Doel
 
@@ -16,7 +16,7 @@ Wel:
 - Uitgebreide hulp: geanimeerde uitleg, handleiding en een oefensessie per functie.
 
 Niet (nu):
-- Samen spelen, ranglijsten, VFR-verkeer, helikopters, noodgevallen, eigen scenario-editor.
+- Ranglijsten, VFR-verkeer, helikopters, noodgevallen, eigen scenario-editor.
 - Betalen zelf. Wel staat per account klaar of het de volledige versie heeft, zodat betalen later kan worden aangesloten.
 - Geen Regge IT-project: geen licentiecontrole en geen voettekst.
 
@@ -72,7 +72,7 @@ Stijl: donker, rustig en zakelijk, zoals een echte werkplek. Lettertype B612 (on
 
 ## Accounts en voortgang
 
-- Account maken met e-mail en wachtwoord, direct bruikbaar (geen goedkeuring, want het wordt een spel voor iedereen). Spelen als gast kan, maar bewaart niets.
+- Account aanvragen met e-mail en wachtwoord. Voorlopig keurt de beheerder elk account goed, zoals bij OC-SIM; later kan dat open.
 - Per dienst ervaringspunten. Niveaus van leerling tot supervisor. Kleine velden zijn direct open, middelgrote en grote komen vrij met niveau.
 - Badges voor mijlpalen (eerste dienst, 100 landingen, een uur zonder separatieverlies, alle posities op één veld, slecht weer, nacht).
 - Instellingen, indeling en voortgang horen bij het account en gaan mee naar elk apparaat en het programma.
@@ -118,6 +118,8 @@ Elke stap is speelbaar en staat op de site:
 6. Hulp, handleiding en lessen.
 7. De andere elf vliegvelden.
 8. Programma voor Windows en Mac, en PWA.
+9. Samen spelen: meerdere spelers op één veld, ieder een eigen positie (jij ground, je maatje tower), met overdracht tussen spelers.
+10. Logo en reclamemateriaal: logo's, mockups en screenshots, afbeeldingen en reels voor social media en TikTok. Teksten noemen functies, geen reclametaal.
 
 ## Wat ik niet zelf kan
 
