@@ -10,8 +10,8 @@ require __DIR__ . '/inc/versie.php';
 <html lang="en" data-versie="<?= $versie ?>">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ATC Simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ATC Tower Simulator</title>
 <meta name="description" content="Air traffic control simulator: run the tower at Amsterdam Schiphol with your voice, the buttons or the keyboard.">
 <meta name="theme-color" content="#0a1a2b">
 <link rel="manifest" href="manifest.webmanifest">
@@ -27,14 +27,26 @@ require __DIR__ . '/inc/versie.php';
     <div class="taalkeus" role="group" data-t-label="taal"><button type="button" data-taal="en">English</button><button type="button" data-taal="nl">Nederlands</button></div>
     <h1><span data-t="titel"></span><small data-t="intro"></small></h1>
 
-    <section id="menu">
+    <section id="account" hidden></section>
+
+    <section id="menu" hidden>
+      <div id="ikben" hidden></div>
       <h2 data-t="opgeslagen"></h2>
       <div id="saves"></div>
       <h2 data-t="nieuwSpel"></h2>
       <button type="button" class="groot" id="single"><b data-t="single"></b><i data-t="single_u"></i></button>
-      <button type="button" class="groot" disabled><b data-t="multi"></b><i data-t="multi_u"></i></button>
+      <button type="button" class="groot" id="multi"><b data-t="multi"></b><i data-t="multi_u"></i></button>
       <a class="groot" href="help/"><b data-t="hulp"></b><i data-t="hulp_u"></i></a>
       <button type="button" class="link" data-open="toetsen" data-t="instellingen"></button>
+    </section>
+
+    <section id="samen" hidden>
+      <button type="button" class="link" data-terug data-t="terug"></button>
+      <form id="meedoen"><h2 data-t="sa_mee"></h2><label class="veld"><span data-t="sa_code"></span><input name="code" required minlength="5" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z]{5}"></label><button class="hoofdknop" type="submit" data-t="sa_doemee"></button><p class="formfout" role="alert"></p></form>
+      <div class="zelf"><h2 data-t="sa_maak"></h2><fieldset><legend data-t="sa_rol"></legend><div class="keus velden">
+        <label><input type="radio" name="rol" value="twr" checked><span><b>Tower</b><i data-t="towerUitleg"></i></span></label>
+        <label><input type="radio" name="rol" value="gnd"><span><b>Ground</b><i data-t="groundUitleg"></i></span></label>
+      </div></fieldset><button type="button" class="hoofdknop" id="samenverder" data-t="sa_kies"></button></div>
     </section>
 
     <form id="startform" hidden>
@@ -64,7 +76,7 @@ require __DIR__ . '/inc/versie.php';
       </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="positieveld">
       <legend data-t="positie"></legend>
       <div class="keus velden">
         <label><input type="radio" name="positie" value="beide" checked><span><b>Ground + Tower</b><i data-t="beideUitleg"></i></span></label>
@@ -106,13 +118,14 @@ require __DIR__ . '/inc/versie.php';
 </main>
 
 <div id="werk" hidden>
-  <div id="vlak">
+  <div id="vlak" data-tab="lijst">
     <div id="kaart" data-t-label="grondradar"><canvas id="radar"></canvas></div>
     <header id="kop">
       <output id="klok" data-t-title="klokT"></output>
       <span id="frequentie"></span>
       <output id="windkort" data-t-title="windT"></output>
       <span class="banen" id="banen"></span>
+      <span id="maat" hidden></span>
       <div class="rechts">
         <span class="scorevak">SCORE <output id="score" data-t-title="scoreT">0</output></span>
         <button type="button" id="schermen" aria-haspopup="true" aria-expanded="false"><kbd>F1</kbd>Windows</button>
@@ -123,6 +136,7 @@ require __DIR__ . '/inc/versie.php';
       </div>
     </header>
     <div id="schermkeuze" hidden></div>
+    <nav id="tabs"><button type="button" data-tab="lijst" aria-pressed="true" data-t="lijst"></button><button type="button" data-tab="radio" data-t="radio"></button><button type="button" data-tab="nadering" data-t="nadering"></button></nav>
     <div class="hoek"><button type="button" id="zoomin" data-t-title="inzoomen">+</button><button type="button" id="zoomuit" data-t-title="uitzoomen">−</button><button type="button" id="zoomveld" data-t="helVeld"></button></div>
     <div id="oefening" hidden></div>
     <div id="melding" role="alert" hidden></div>
@@ -171,9 +185,12 @@ require __DIR__ . '/inc/versie.php';
   <div class="knoppen"><a href="help/" target="_blank" data-t="hulp"></a><button type="button" class="hoofd" data-sluit data-t="sluiten"></button></div>
 </dialog>
 
+<dialog id="profiel" data-menu></dialog>
+
 <dialog id="uitslag">
   <h2 data-t="einde"></h2>
   <table id="uitslagtabel"></table>
+  <div id="winst"></div>
   <div class="knoppen"><button type="button" data-sluit data-t="verderSpelen"></button><button type="button" id="opslaan" data-t="opslaan"></button><button type="button" class="hoofd" id="afronden" data-t="afronden"></button></div>
 </dialog>
 

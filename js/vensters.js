@@ -55,7 +55,7 @@ export class Vensters {
   terug() { for (const v of this.l.values()) if (v.los) { const w = v.los; this.#dok(v); w.close(); } }
   #dok(v) { v.los = null; v.w.append(v.el); this.voor(v.id); this.zet(); this.#klaar(); }
   #vul(w) {
-    const v = this.l.get(w.name.replace(/^atc-/, '')); if (!v) return w.close(); v.los = w; w.document.title = `${v.titel} – ATC Simulator`;
+    const v = this.l.get(w.name.replace(/^atc-/, '')); if (!v) return w.close(); v.los = w; w.document.title = `${v.titel} – ATC Tower Simulator`;
     const c = w.document.createElement('link'); c.rel = 'stylesheet'; c.href = document.querySelector('link[rel=stylesheet]').href; w.document.head.append(c); w.document.body.append(v.el); this.opLos(w); this.zet();
   }
   #kijk() {

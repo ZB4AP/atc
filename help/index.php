@@ -8,7 +8,7 @@ require dirname(__DIR__) . '/inc/versie.php';
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manual – ATC Simulator</title>
+<title>Manual – ATC Tower Simulator</title>
 <base href="../">
 <meta name="description" content="How to talk to pilots, every instruction with an example, all airline callsigns and a practice session for each function.">
 <meta name="theme-color" content="#0a1a2b">

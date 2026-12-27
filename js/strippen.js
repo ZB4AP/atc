@@ -15,7 +15,7 @@ function strip(v, sim, gekozen) {
   const wacht = v.fase === 'wachtpunt' || v.wachtOp != null ? Math.round(sim.tijd - v.sinds) : 0;
   const stand = v.wachtOp != null ? t('kruist', { b: sim.veld.baanNaam(v.wachtOp) }) : v.fase === 'nadering' ? `${(v.d / NM).toFixed(1)} NM` : t('f_' + v.fase);
   const merk = v.vrij.landen ? 'LAND' : v.vrij.start ? 'T/O' : v.vrij.oplijnen ? 'LUAW' : '';
-  return `<button type="button" class="strip ${v.soort}${v.opFreq ? '' : ' stil'}${v.roept ? ' roept' : ''}${v.id === gekozen ? ' gekozen' : ''}" data-id="${v.id}">
+  return `<button type="button" class="strip ${v.soort}${sim.mijn(v) ? "" : " stil"}${v.roept && sim.mijn(v) ? ' roept' : ''}${v.id === gekozen ? ' gekozen' : ''}" data-id="${v.id}">
     <span class="id">${v.id}</span><span>${v.type}${v.zog === 'H' ? ' H' : ''}</span><span class="baan">${v.baan ?? ''}</span>
     <span class="onder"><span>${v.soort === 'V' ? v.sid || v.gate : t('gate', { g: v.gate ?? '?' })}</span><span>${stand}${wacht > 45 ? ` ${Math.floor(wacht / 60)}:${String(wacht % 60).padStart(2, '0')}` : ''}</span>${merk ? `<span class="merk">${merk}</span>` : v.roept ? '<span class="merk wacht">CALL</span>' : ''}</span></button>`;
 }

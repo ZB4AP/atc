@@ -1,12 +1,12 @@
 /* Radio: het logboek op het scherm, de stemmen van de piloten en de klikjes van de zender. */
 import { schrijf, spreek } from './tekst.js';
+import { Stem } from './stem.js';
 
 const tijd = d => d.toISOString().slice(11, 19);
 const veilig = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export class Radio {
-  constructor(el) { this.el = el; this.aan = true; this.stemmen = []; this.leeg = true; this.#laadStemmen(); if (globalThis.speechSynthesis) speechSynthesis.onvoiceschanged = () => this.#laadStemmen(); }
-  #laadStemmen() { this.stemmen = (globalThis.speechSynthesis?.getVoices() ?? []).filter(s => /^en[-_]/i.test(s.lang)); }
+  constructor(el) { this.el = el; this.aan = true; this.stem = new Stem(); this.leeg = true; }
 
   #regel(klasse, wie, tekst, klok) {
     if (this.leeg) { this.el.textContent = ''; this.leeg = false; }
@@ -20,26 +20,16 @@ export class Radio {
   atc(tekst, klok) { this.#regel('atc', { naam: 'ATC' }, tekst, klok); }
   systeem(tekst, klok) { this.#regel('sys', null, tekst, klok); }
 
-  /** Elke vlucht krijgt een eigen stem, toonhoogte en tempo, steeds dezelfde. */
-  #spreek(v, tekst) {
-    if (!this.aan || !globalThis.speechSynthesis) return;
-    let h = 0; for (const c of v.id) h = h * 31 + c.charCodeAt(0) >>> 0;
-    const u = new SpeechSynthesisUtterance(spreek(tekst)); u.lang = 'en-GB';
-    if (this.stemmen.length) { u.voice = this.stemmen[h % this.stemmen.length]; u.lang = u.voice.lang; }
-    u.pitch = .8 + (h % 7) / 14; u.rate = 1.05 + (h % 5) / 20; u.volume = .9;
-    u.onstart = () => this.klik(); u.onend = () => this.klik(true);
-    speechSynthesis.speak(u);
-  }
-  stil() { globalThis.speechSynthesis?.cancel(); }
+  #spreek(v, tekst) { if (this.aan) this.stem.zeg(v.id, spreek(tekst), dicht => this.klik(dicht)); }
+  stil() { this.stem.stil(); }
 
   /** Kort klikje van een zender die open of dicht gaat. */
   klik(dicht = false) {
-    if (!this.aan) return; const A = globalThis.AudioContext ?? globalThis.webkitAudioContext; if (!A) return;
-    this.ctx ??= new A(); const c = this.ctx; if (c.state !== 'running') return;
+    if (!this.aan) return; const c = this.ctx; if (!c || c.state !== 'running') return;
     const n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * .05, c.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) * (dicht ? .12 : .2);
     const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; n.buffer = b; n.connect(f).connect(c.destination); n.start();
   }
   /** Browsers geven pas geluid na een klik of toets. */
-  wek() { const A = globalThis.AudioContext ?? globalThis.webkitAudioContext; if (!A) return; this.ctx ??= new A(); this.ctx.resume?.(); }
+  wek() { this.ctx = this.stem.wek(); }
 }

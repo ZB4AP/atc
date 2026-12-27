@@ -4,3 +4,5 @@ Thumbs.db
 node_modules/
 data/weer/
 model/
+config.lokaal.php
+data/stemmen/

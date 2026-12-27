@@ -1,0 +1,5 @@
+html:has(.beheer){height:auto}.beheer{height:auto;min-height:100%;overflow:auto;font-size:16px}
+#beheer{max-width:1080px;margin:0 auto;padding:40px 28px 80px}#beheer header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:24px}#beheer h1{font-size:32px}#beheer h2{margin:36px 0 8px;font-size:20px}#beheer a{color:var(--vertrek);text-underline-offset:3px}
+#beheer form{display:grid;gap:14px;max-width:440px}#beheer table{width:100%;border-collapse:collapse}#beheer td{padding:12px 16px 12px 0;border-top:1px solid var(--rand);vertical-align:middle}#beheer td span{display:block;font-size:14px;color:var(--dof)}
+.acties{text-align:right;white-space:nowrap}.acties .knop{margin-left:6px}.knop.ja{border-color:var(--vertrek);background:var(--vertrek);color:var(--vloer);font-weight:700}.dicht td:first-child{opacity:.5}#gemeld code{font:700 18px var(--mono);color:var(--aankomst)}
+@media (max-width:760px){#beheer td{display:block;padding:6px 0;border:0}#beheer tr{display:block;padding:12px 0;border-top:1px solid var(--rand)}.acties{text-align:left;white-space:normal}.acties .knop{margin:4px 6px 0 0}}

@@ -5,6 +5,8 @@ import { OEFENINGEN } from './oefenen.js';
 import { ALFABET, CIJFER, spel, schrijf, spreek, roep } from './tekst.js';
 import { PUNTEN } from './sim.js';
 import { zetTaal, welkeTaal } from './taal.js';
+import { api } from './account.js';
+import { gewoneStemmen } from './stem.js';
 
 const lees = (k, anders) => { try { return JSON.parse(localStorage.getItem('atc-' + k)) ?? anders; } catch { return anders; } };
 const VERSIE = document.documentElement.dataset.versie, haal = async f => (await fetch(`${f}?v=${VERSIE}`)).json();
@@ -41,9 +43,9 @@ const zeg = (tekst, wat = tekst) => `<button type="button" class="zeg" data-zeg=
 const klinkt = z => spreek(z).replace(/\b([A-Z]{3})(\d+[A-Z]*)\b/g, (_, m, n) => `${{ KLM: 'K L M', BAW: 'Speedbird' }[m] ?? m} ${spel(n)}`).replace(/runway (\d+)([LRC]?)/g, (_, n, z2) => `runway ${spel(n)}${{ L: ' left', R: ' right', C: ' center' }[z2] ?? ''}`).replace(/\b([A-Z])(\d+)\b/g, (_, a, n) => spel(a + n)).replace(/via A, B/, 'via alfa, bravo').replace(/(\d+)\.(\d+)/g, (_, a, b) => `${spel(a)} decimal ${spel(b)}`).replace(/\d+/g, n => spel(n));
 
 function pagina(mij) {
-  const klaar = lees('geoefend', []);
+  const klaar = lees('geoefend', []); if (klaar.length) api('geoefend', { lijst: klaar }).catch(() => {});
   $('#hulpnav').innerHTML = `<a class="terug" href="./">${L('Back to the game', 'Terug naar het spel')}</a>${DELEN().map(([i, n]) => `<a href="help/#${i}">${n}</a>`).join('')}<div class="taalkeus"><button type="button" data-taal="en" aria-pressed="${welkeTaal() === 'en'}">English</button><button type="button" data-taal="nl" aria-pressed="${welkeTaal() === 'nl'}">Nederlands</button></div>`;
-  document.documentElement.lang = welkeTaal(); document.title = `${L('Manual', 'Handleiding')} – ATC Simulator`;
+  document.documentElement.lang = welkeTaal(); document.title = `${L('Manual', 'Handleiding')} – ATC Tower Simulator`;
   const kop = i => `<h2 id="${i}">${DELEN().find(d => d[0] === i)[1]}</h2>`;
   $('#hulp').innerHTML = `
   <h1>${L('Manual', 'Handleiding')}</h1>
@@ -101,7 +103,7 @@ function tekenStappen(nr, z) {
   $('#stappen').innerHTML = STAP()[demo?.film ?? 'vertrek'].map((t, i) => { const q = zinnen[i]; return `<li class="${i === nr ? 'nu' : i < nr ? 'af' : ''}"><p>${t}</p>${q?.vraag ? `<p class="piloot">${veilig(q.vraag)}</p>` : ''}${q?.zegt ? `<p class="jij">${veilig(q.zegt)}</p><p class="piloot">${veilig(q.antwoord)}</p>` : ''}</li>`; }).join('');
   if (demo) $('#speel').textContent = demo.loopt ? L('Pause', 'Pauze') : nr >= STAP()[demo.film].length ? L('Play again', 'Nog een keer') : L('Play', 'Afspelen');
 }
-function spreekUit(s) { if (!globalThis.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s); u.lang = 'en-GB'; u.rate = .95; const st = speechSynthesis.getVoices().find(q => /^en[-_]GB/i.test(q.lang)) ?? speechSynthesis.getVoices().find(q => /^en/i.test(q.lang)); if (st) u.voice = st; speechSynthesis.speak(u); }
+function spreekUit(s) { if (!globalThis.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s); u.lang = 'en-GB'; u.rate = .95; const st = gewoneStemmen()[0]; if (st) u.voice = st; speechSynthesis.speak(u); }
 
 const [veld, mij] = await Promise.all([haal('data/ehbk.json').then(d => new Veld(d)), haal('data/maatschappijen.json')]);
 function bouw() {

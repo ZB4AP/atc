@@ -28,12 +28,12 @@ export class Sim {
   /** De hele stand als gewone gegevens, om te bewaren. */
   bewaar() {
     const v = q => ({ ...q, kruisVrij: [...q.kruisVrij] });
-    const { tijd, score, regels, teller, laatsteStart, combinatie, weer, perUurA, perUurV, regel, volgendVertrek, volgendeAankomst, geparkeerd, positie } = this;
-    return { tijd, score, regels, teller, laatsteStart, combinatie, weer, perUurA, perUurV, regel, volgendVertrek, volgendeAankomst, geparkeerd, positie, begin: this.begin.getTime(), gemeld: [...this.gemeld], vluchten: this.vluchten.map(v), terug: this.terug.map(q => ({ om: q.om, v: v(q.v) })) };
+    const { tijd, score, regels, teller, laatsteStart, combinatie, weer, perUurA, perUurV, regel, volgendVertrek, volgendeAankomst, geparkeerd, positie, samen } = this;
+    return { tijd, score, regels, teller, laatsteStart, combinatie, weer, perUurA, perUurV, regel, volgendVertrek, volgendeAankomst, geparkeerd, positie, samen, begin: this.begin.getTime(), gemeld: [...this.gemeld], vluchten: this.vluchten.map(v), terug: this.terug.map(q => ({ om: q.om, v: v(q.v) })) };
   }
   /** Maakt een simulatie uit een bewaarde stand. rest: veld, maatschappijen, onRadio en onGebeurd. */
   static herstel(s, rest) {
-    const v = q => ({ ...q, kruisVrij: new Set(q.kruisVrij) }), z = new Sim({ ...rest, combinatie: s.combinatie, weer: s.weer, perUurA: s.perUurA, perUurV: s.perUurV, regel: s.regel, positie: s.positie, geparkeerd: s.geparkeerd, begin: new Date(s.begin) });
+    const v = q => ({ ...q, kruisVrij: new Set(q.kruisVrij) }), z = new Sim({ ...rest, combinatie: s.combinatie, weer: s.weer, perUurA: s.perUurA, perUurV: s.perUurV, regel: s.regel, positie: s.positie, samen: s.samen, geparkeerd: s.geparkeerd, begin: new Date(s.begin) });
     Object.assign(z, { tijd: s.tijd, score: s.score, regels: s.regels, teller: s.teller, laatsteStart: s.laatsteStart, gemeld: new Set(s.gemeld), vluchten: s.vluchten.map(v), terug: s.terug.map(q => ({ om: q.om, v: v(q.v) })) });
     z.volgendVertrek = s.volgendVertrek ?? Infinity; z.volgendeAankomst = Object.fromEntries(Object.entries(s.volgendeAankomst).map(([b, t]) => [b, t ?? Infinity])); // JSON kent geen oneindig
     return z;
@@ -41,7 +41,9 @@ export class Sim {
 
   get klok() { return new Date(this.begin.getTime() + this.tijd * 1000); }
   /** Vluchten die op de frequentie van de speler zitten. */
-  get opFreq() { return this.vluchten.filter(v => v.opFreq); }
+  get opFreq() { return this.vluchten.filter(v => this.mijn(v)); }
+  /** Praat deze vlucht met deze speler? Bij samen spelen heeft elk zijn eigen frequentie: ik is 'gnd' of 'twr', v.bij waar de vlucht op zit. */
+  mijn(v) { return v.opFreq && (!this.samen || !this.ik || v.bij === this.ik); }
   vlucht(id) { return this.vluchten.find(v => v.id === id); }
 
   /* ── verkeer maken ── */
@@ -50,7 +52,7 @@ export class Sim {
     const lijst = this.veld.verkeer.filter(([m]) => this.maatschappijen[m]), [maat] = this.#kies(lijst, q => q[1]), m = this.maatschappijen[maat];
     const ver = m.deel && m.deel !== this.veld.deel ? m.vloot.filter(q => q[2] === 'H' || q[0] === 'B752') : [], [type, , zog] = this.#kies(ver.length ? ver : m.vloot, q => q[1]); // over de oceaan komt geen A320
     let nr; do nr = this.#kies(m.vorm, () => 1).replace(/#/g, (_, i) => String(Math.floor(this.kans() * (i ? 10 : 9)) + (i ? 0 : 1))).replace(/@/g, () => 'ABCDEFGHJKLMNPRSTUVWXYZ'[Math.floor(this.kans() * 23)]); while (this.vlucht(maat + nr));
-    return { id: maat + nr, maat, nr, roep: m.roep, type, zog, soort, x: 0, y: 0, koers: 0, snelheid: 0, hoogte: 0, opFreq: false, vrij: {}, kruisVrij: new Set(), opBaan: null, sinds: this.tijd, stil: 0 };
+    return { id: maat + nr, maat, nr, roep: m.roep, type, zog, soort, bij: soort === 'V' ? 'gnd' : 'twr', x: 0, y: 0, koers: 0, snelheid: 0, hoogte: 0, opFreq: false, vrij: {}, kruisVrij: new Set(), opBaan: null, sinds: this.tijd, stil: 0 };
   }
   #gate(v) {
     const bezet = new Set(this.vluchten.map(q => q.gate)), groot = v.zog === 'H' ? 30 : 0;
@@ -93,17 +95,18 @@ export class Sim {
   /** De taxibanen die deze vlucht nog gaat volgen. */
   via(v) { return v.route ? this.veld.langsNamen(v.route, Math.max(0, v.ri - 1)) : []; }
   /** Naar wie gaat een vlucht als de speler hem overdraagt? */
-  naar(v) { return v.fase === 'klim' ? 'departure' : 'tower'; }
+  naar(v) { return v.fase === 'klim' ? 'departure' : this.samen && v.bij === 'twr' ? 'ground' : 'tower'; }
   /** De dichtstbijzijnde andere vlucht die rijdt, om voor te laten gaan. */
   buur(v) { let best = null, min = 700; for (const q of this.vluchten) { if (q === v || q.hoogte > 0 || !['taxi', 'taxiin', 'push', 'afrit'].includes(q.fase) || q.vraagt || q.voorrang === v.id) continue; const d = Math.hypot(q.x - v.x, q.y - v.y); if (d < min) { min = d; best = q; } } return best; }
 
   /* ── opdrachten van de speler ── */
   /** Wat kan de speler nu tegen deze vlucht zeggen? */
   kan(v) {
-    if (!v?.opFreq) return [];
+    if (!v || !this.mijn(v) || this.onderweg?.has(v.id)) return []; // onderweg: de opdracht van de gast is nog niet beantwoord
+    if (this.samen && (v.vraagt === 'gate' && v.bij === 'twr' || v.fase === 'wachtpunt' && v.bij === 'gnd')) return ['over']; // eerst naar de ander
     if (v.wachtOp != null) return ['kruisen'];
     if (v.vraagt) return [{ push: 'push', taxi: 'taxi', gate: 'binnen' }[v.vraagt]];
-    if (this.ground && ['taxi', 'taxiin'].includes(v.fase)) return [v.houd || v.voorrang ? 'verder' : 'wacht', ...(!v.voorrang && this.buur(v) ? ['voorrang'] : []), ...(!this.tower && v.fase === 'taxi' ? ['over'] : [])];
+    if (this.ground && ['taxi', 'taxiin'].includes(v.fase)) return [v.houd || v.voorrang ? 'verder' : 'wacht', ...(!v.voorrang && this.buur(v) ? ['voorrang'] : []), ...((this.samen ? v.bij === 'gnd' : !this.tower) && v.fase === 'taxi' ? ['over'] : [])];
     if (!this.tower) return v.fase === 'wachtpunt' ? ['over'] : [];
     switch (v.fase) {
       case 'wachtpunt': return v.vrij.oplijnen ? ['start', 'wacht'] : ['oplijnen', 'start'];
@@ -142,7 +145,11 @@ export class Sim {
       case 'door': break;
       case 'doorstart': this.#doorstart(v, false); break;
       case 'kruisen': v.kruisVrij.add(v.wachtOp); v.wachtOp = null; break;
-      case 'over': if (o.naar !== this.naar(v)) return { ok: false, zin: `Say again, ${ik}` }; v.opFreq = false; if (v.fase === 'klim') this.telt('over', v, 'r_over'); v.toren = true; v.houd = false; v.voorrang = null; break;
+      case 'over': if (o.naar !== this.naar(v)) return { ok: false, zin: `Say again, ${ik}` };
+        if (this.samen && v.fase !== 'klim') {
+          const zin = pilootZin(o, v, this); v.bij = v.bij === 'gnd' ? 'twr' : 'gnd'; v.sinds = this.tijd; delete v.gewacht; v.meldt = this.tijd + 4; return { ok: true, zin };
+        }
+        v.opFreq = false; if (v.fase === 'klim') this.telt('over', v, 'r_over'); v.toren = true; v.houd = false; v.voorrang = null; break;
     }
     if (o.metWind && (o.soort === 'start' || o.soort === 'landen')) this.telt('fraseologie', v, 'r_wind');
     return { ok: true, zin: pilootZin({ ...o, baan: o.soort === 'kruisen' ? verwacht[0] : o.baan }, v, this) };
@@ -157,6 +164,7 @@ export class Sim {
   /** Advies voor beginners: welke opdracht past nu, met de uitleg. { o: soort of null, tekst, waarden } */
   advies(v) {
     const kan = this.kan(v); if (!kan.length) return null; const w = { id: v.id };
+    if (this.samen && kan[0] === 'over' && v.fase !== 'klim') return { o: 'over', tekst: 't_draagover', waarden: { ...w, o: this.naar(v) } };
     if (v.vraagt || (this.ground && !['nadering', 'wachtpunt', 'oplijnen', 'opbaan', 'startrol', 'klim'].includes(v.fase) && v.wachtOp == null)) {
       if (v.vraagt === 'push') { const q = this.vluchten.find(q => q !== v && !q.vraagt && ['taxi', 'taxiin'].includes(q.fase) && Math.hypot(q.x - v.x, q.y - v.y) < 260); return q ? { o: null, tekst: 't_pushwacht', waarden: { ...w, o: q.id } } : { o: 'push', tekst: 't_push', waarden: w }; }
       if (v.vraagt) return { o: v.vraagt === 'taxi' ? 'taxi' : 'binnen', tekst: v.vraagt === 'taxi' ? 't_taxi' : 't_binnen', waarden: { ...w, b: v.baan, g: v.gate } };
@@ -193,8 +201,14 @@ export class Sim {
     }
     for (const [i, q] of this.terug.entries()) if (this.tijd >= q.om) { this.terug.splice(i, 1); this.vluchten.push(q.v); this.aankomst(q.v.baan, 12 * NM, q.v); break; }
     if (!this.tower) this.#torenDoet();
-    for (const v of [...this.vluchten]) { this.#beweeg(v, dt); if (v.vraagt) this.#duurt(v); }
+    for (const v of [...this.vluchten]) { this.#beweeg(v, dt); if (v.vraagt) this.#duurt(v); if (v.meldt && this.tijd >= v.meldt) this.#meldtZich(v); }
     this.#bewaak();
+  }
+
+  /** Na een overdracht meldt de piloot zich op de nieuwe frequentie. */
+  #meldtZich(v) {
+    v.meldt = null; const ik = `${this.#station(v.bij === 'gnd' ? 'Ground' : 'Tower')}, ${roep(v)}`;
+    this.zeg(v, v.vraagt === 'gate' ? `${ik}, request taxi to gate ${gateTekst(v.gate)}` : v.fase === 'wachtpunt' ? `${ik}, holding point ${baanTekst(v.baan)}, ready for departure` : `${ik}, taxiing to ${baanTekst(v.baan)}`);
   }
 
   /** Speelt de speler Ground, dan doet de computer de toren. */
@@ -221,8 +235,8 @@ export class Sim {
         if (v.vraagt || v.houd) { v.snelheid = 0; break; }
         if (v.voorrang) { const q = this.vlucht(v.voorrang), d = q ? Math.hypot(q.x - v.x, q.y - v.y) : Infinity; v.dichtst = Math.min(v.dichtst, d); if (d > Math.max(110, v.dichtst + 60) || (q?.vraagt)) v.voorrang = null; else { v.snelheid = 0; break; } }
         if (this.#rijd(v, dt, TAXI)) {
-          if (v.fase === 'taxi') { v.fase = 'wachtpunt'; v.opFreq = this.tower || !v.toren; v.sinds = this.tijd; v.snelheid = 0; if (this.ground) this.telt('uit', v, 'r_uit'); this.zeg(v, `${this.positie === 'twr' ? this.#station() + ', ' : ''}${roep(v)}, holding point ${baanTekst(v.baan)}${this.tower ? ', ready for departure' : ''}`); }
-          else if (v.fase === 'afrit') { v.opBaan = null; v.fase = 'taxiin'; v.opFreq = this.ground; this.telt('landing', v, 'r_landing'); const g = veld.gates.find(q => q.naam === v.gate); v.route = g && veld.route(v.route[v.route.length - 1], g.n); v.ri = 1; if (!v.route) this.#weg(v); else if (this.ground) this.#vraag(v, 'gate', `${this.positie === 'gnd' ? this.#station('Ground') + ', ' : ''}${roep(v)}, ${baanTekst(v.baan)} vacated, request taxi to gate ${gateTekst(v.gate)}`); }
+          if (v.fase === 'taxi') { v.fase = 'wachtpunt'; v.opFreq = this.tower || !v.toren; v.sinds = this.tijd; v.snelheid = 0; if (this.ground) this.telt('uit', v, 'r_uit'); this.zeg(v, `${this.positie === 'twr' ? this.#station() + ', ' : ''}${roep(v)}, holding point ${baanTekst(v.baan)}${this.tower && !(this.samen && v.bij === 'gnd') ? ', ready for departure' : ''}`); }
+          else if (v.fase === 'afrit') { v.opBaan = null; v.fase = 'taxiin'; v.opFreq = this.ground; this.telt('landing', v, 'r_landing'); const g = veld.gates.find(q => q.naam === v.gate); v.route = g && veld.route(v.route[v.route.length - 1], g.n); v.ri = 1; if (!v.route) this.#weg(v); else if (this.ground) this.#vraag(v, 'gate', `${this.positie === 'gnd' ? this.#station('Ground') + ', ' : ''}${roep(v)}, ${baanTekst(v.baan)} vacated${this.samen && v.bij === 'twr' ? '' : `, request taxi to gate ${gateTekst(v.gate)}`}`); }
           else { if (this.ground) this.telt('binnen', v, 'r_binnen'); this.#weg(v); }
         }
         break;

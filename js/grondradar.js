@@ -7,7 +7,7 @@ const raakt = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] 
 
 export class Grondradar {
   constructor(canvas, veld, { vast = false, soort = 'menu' } = {}) {
-    Object.assign(this, { canvas, veld, vast, soort, K: KLEUR, label: new Map(), onMenu: () => {}, c: canvas.getContext('2d'), cx: 0, cy: 0, s: .05, gekozen: null, onKies: () => {}, landing: [], start: [] });
+    Object.assign(this, { canvas, veld, vast, soort, K: KLEUR, label: new Map(), onMenu: () => {}, mijn: v => v.opFreq, c: canvas.getContext('2d'), cx: 0, cy: 0, s: .05, gekozen: null, onKies: () => {}, landing: [], start: [] });
     const p = [...veld.punten, ...veld.banen.flatMap(b => [b.pa, b.pb])], xs = p.map(q => q[0]), ys = p.map(q => q[1]);
     this.kader = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     this.heelVeld(); this.#maat();
@@ -160,11 +160,11 @@ export class Grondradar {
       const [x, y] = this.scherm(v.x, v.y), l = this.label.get(v.id); if (l) l.zicht = false;
       if (x < -20 || x > this.b + 20 || y < -20 || y > this.h + 20 || (this.soort === 'lucht' && !v.hoogte)) continue;
       const gek = v.id === this.gekozen, kleur = gek ? K.tekst : K[v.soort], r = Math.max(this.soort === 'lucht' ? 6 : v.fase === 'gate' ? 6 : 9, (v.zog === 'H' ? 34 : 22) * s);
-      c.globalAlpha = v.opFreq || gek ? 1 : .6; c.save(); c.translate(x, y); c.rotate(v.koers * Math.PI / 180); c.scale(r / 13, r / 13); c.fillStyle = kleur; c.fill(TOESTEL); c.restore();
+      c.globalAlpha = this.mijn(v) || gek ? 1 : .6; c.save(); c.translate(x, y); c.rotate(v.koers * Math.PI / 180); c.scale(r / 13, r / 13); c.fillStyle = kleur; c.fill(TOESTEL); c.restore();
       if (v.fase === 'radar') { const h = v.koers * Math.PI / 180, m = v.snelheid * 60 * s; c.strokeStyle = kleur; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(h) * m, y - Math.cos(h) * m); c.stroke(); }
       if (v.dicht) { c.strokeStyle = v.dicht === 'fout' ? K.bezet : K.letop; c.lineWidth = 2; c.strokeRect(x - r - 6, y - r - 6, r * 2 + 12, r * 2 + 12); }
-      if (v.roept) { c.strokeStyle = K.letop; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r + 6, 0, 7); c.stroke(); }
-      if (v.opFreq || gek || v.hoogte > 0 || (v.fase !== 'gate' && s > .06)) {
+      if (v.roept && this.mijn(v)) { c.strokeStyle = K.letop; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r + 6, 0, 7); c.stroke(); }
+      if (this.mijn(v) || gek || v.hoogte > 0 || (v.fase !== 'gate' && s > .06)) {
         const klein = this.soort === 'lucht', regel2 = v.hoogte > 0 ? `${String(Math.round(v.hoogte / 100)).padStart(3, '0')}${v.doelH && Math.abs(v.doelH - v.hoogte) > 80 && v.ils !== 'vast' ? (v.doelH < v.hoogte ? '↓' : '↑') : ' '}${Math.round(v.snelheid / .5144)}${v.ils ? ' ILS' : ''}` : `${v.type} ${v.soort === 'V' ? v.baan ?? '' : v.gate ?? ''}`, px = klein ? 7.9 : 8.5;
         met.push({ v, x, y, r, gek, kleur, regel2, klein, w: Math.max(v.id.length * px, regel2.length * (klein ? 7.3 : 7.9)), h: klein ? 28 : 31 });
       }
@@ -173,7 +173,7 @@ export class Grondradar {
     const nu = globalThis.performance?.now() ?? 0; if (nu - (this.labelOm ?? -1e9) > 500 || met.some(q => !this.label.has(q.v.id))) { this.labelOm = nu; met.sort((p, q) => q.gek - p.gek); this.#zetLabels(met, dicht); }
     for (const q of met) {
       const l = this.label.get(q.v.id), x = q.x + l.dx, y = q.y + l.dy, mx = Math.max(x, Math.min(x + l.w, q.x)), my = Math.max(y, Math.min(y + l.h, q.y)), d = Math.hypot(mx - q.x, my - q.y); l.zicht = true;
-      c.globalAlpha = q.v.opFreq || q.gek ? 1 : .6;
+      c.globalAlpha = this.mijn(q.v) || q.gek ? 1 : .6;
       if (d > q.r + 9) { const f = (q.r + 3) / d; c.strokeStyle = q.kleur; c.lineWidth = 1; c.beginPath(); c.moveTo(q.x + (mx - q.x) * f, q.y + (my - q.y) * f); c.lineTo(mx, my); c.stroke(); }
       const links = l.dx + l.w / 2 < 0; c.textAlign = links ? 'right' : 'left'; const tx = links ? x + l.w : x;
       c.font = `700 ${q.klein ? 13 : 14}px "B612 Mono", monospace`; c.fillStyle = q.kleur; c.fillText(q.v.id, tx, y + 8); c.font = `${q.klein ? 12 : 13}px "B612 Mono", monospace`; c.fillStyle = K.regel; c.fillText(q.regel2, tx, y + 23); c.textAlign = 'left'; c.globalAlpha = 1;

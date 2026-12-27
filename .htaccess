@@ -8,6 +8,8 @@ AddType application/wasm .wasm
 AddType text/javascript .mjs
 RedirectMatch 404 ^/(test|tools)(/|$)
 RedirectMatch 404 ^/package\.json$
+RedirectMatch 404 ^/inc(/|$)
+RedirectMatch 404 ^/config\..*\.php$
 <IfModule mod_headers.c>
   <FilesMatch "\.(html|js|mjs|css|json)$">
     Header set Cache-Control "no-cache"
