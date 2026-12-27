@@ -12,7 +12,7 @@ const LETTER = { alfa: 'A', alpha: 'A', bravo: 'B', charlie: 'C', delta: 'D', ec
   mike: 'M', november: 'N', oscar: 'O', papa: 'P', quebec: 'Q', romeo: 'R', sierra: 'S', tango: 'T', uniform: 'U', victor: 'V', whiskey: 'W', whisky: 'W', xray: 'X', yankee: 'Y', zulu: 'Z' };
 
 /** Kleine letters, geen leestekens, losse woorden. "KLM1234" en "24R" blijven één woord. */
-export const woorden = zin => zin.toLowerCase().replace(/x-ray/g, 'xray').replace(/take[\s-]+off/g, 'takeoff').replace(/line[\s-]+up/g, 'lineup').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+export const woorden = zin => zin.toLowerCase().replace(/x-ray/g, 'xray').replace(/take[\s-]+off/g, 'takeoff').replace(/line[\s-]+up/g, 'lineup').replace(/push[\s-]+back/g, 'pushback').replace(/\b(taxi|taxe|taxy|texi)\b/g, 'taxi').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
 
 /** Zet getalwoorden om in cijfers. Geeft per woord { w, c }: c is het cijfer of de cijfers als tekst, of null. */
 export function cijfers(l) {
@@ -101,10 +101,15 @@ const PATROON = [
   ['oplijnen', /\b(lineup( and wait)?|line a pen wait|luaw|lu)\b/],
   ['landen', /\b(clear(ed)?( to| 2| too)? land(ing)?|clear the land|ctl)\b/],
   ['doorstart', /\b(go around|go round|goaround|ga)\b/],
+  ['push', /\b(push(back)?( and)?( start( ?up)?)? (is )?approved|approved( for)? push(back)?|clear(ed)? (for|4|to|2) push(back)?|pb)\b/],
+  ['verder', /\b(continue taxi(ing)?|resume taxi(ing)?)\b/],
+  ['voorrang', /\b(give way|yield)( (to|2|too))?\b/],
+  ['binnen', /\btaxi (to|2|too) (the |your )?(gate|stand|terminal|ramp|apron|parking)\b/],
+  ['taxi', /\btaxi\b/],
   ['door', /\b(continue( approach)?|ca)\b/],
   ['kruisen', /\b(cross(ing)?|x)\b/],
   ['wacht', /\b(hold position|hold short|hold|hp)\b/],
-  ['over', /\b(contact|monitor)\s+(departure|ground|approach|arrival|radar)\b/]
+  ['over', /\b(contact|monitor)\s+(departure|ground|approach|arrival|radar|tower)\b/]
 ];
 
 /** Baan in de zin: "runway two four", "runway 18 right", "runway 6". Geeft de naam zoals in het veld, of null. */
@@ -138,8 +143,11 @@ export function vertaal(zin, vluchten, banen = []) {
   let over = plat;
   for (const [soort, re] of PATROON) {
     const m = re.exec(over); if (!m) continue;
-    const o = { soort, plek: plat.indexOf(m[0]) }; if (soort === 'over') o.naar = m[2] === 'radar' || m[2] === 'arrival' ? 'approach' : m[2];
-    if (baan && soort !== 'over' && soort !== 'door' && soort !== 'doorstart') o.baan = baan;
+    if (soort === 'wacht' && /short/.test(m[0]) && gevonden.some(q => q.soort === 'taxi')) continue; // "taxi to runway 24, hold short" is één klaring
+    const o = { soort, plek: plat.indexOf(m[0]) };
+    if (soort === 'voorrang') { const w = plat.slice(o.plek + m[0].length).trim().split(' '), q = vindVlucht(w, vluchten.filter(q => q !== v.vlucht)); if (q) o.id = q.vlucht.id; } if (soort === 'over') o.naar = m[2] === 'radar' || m[2] === 'arrival' ? 'approach' : m[2];
+    if (soort === 'kruisen') { const b = vindBaan(cijfers(plat.slice(o.plek).split(' ')), banen); if (b) o.baan = b; }
+    if (baan && !o.baan && soort !== 'over' && soort !== 'door' && soort !== 'doorstart') o.baan = baan;
     gevonden.push(o); over = over.replace(m[0], ' '.repeat(m[0].length));
   }
   if (!gevonden.length) return { fout: 'opdracht', vlucht: v.vlucht, tekst };

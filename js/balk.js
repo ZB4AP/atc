@@ -4,13 +4,15 @@ import { t } from './taal.js';
 
 /* De opdrachten staan in elke taal in het Engels, want zo zeg je ze ook. */
 export const KNOP = { oplijnen: 'Line up and wait', start: 'Cleared for take-off', landen: 'Cleared to land', door: 'Continue approach', doorstart: 'Go around',
-  kruisen: 'Cross runway', wacht: 'Hold position', stop: 'Stop immediately', over: 'Contact departure' };
+  kruisen: 'Cross runway', wacht: 'Hold position', stop: 'Stop immediately', over: 'Contact departure', push: 'Push and start approved', taxi: 'Taxi to runway', binnen: 'Taxi to gate', verder: 'Continue taxi', voorrang: 'Give way' };
+/** Tekst op de knop, met de baan, de gate of de ander erbij. */
+const naamVan = (k, v, sim) => k === 'over' ? `Contact ${sim.naar(v)}` : k === 'taxi' ? `${KNOP.taxi} ${v.baan}` : k === 'binnen' ? `${KNOP.binnen} ${v.gate}` : k === 'voorrang' ? `Give way to ${sim.buur(v)?.id}` : KNOP[k];
 
 const zet = (el, html) => { if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } };
 /** De opdrachten die nu kunnen, met de volledige zin als uitleg. Beginners krijgen alleen wat ze nodig hebben. */
 export function keuzes(v, sim) {
   const adv = sim.regel.tips ? sim.advies(v) : null, kan = sim.kan(v).filter(k => !sim.regel.tips || !['door', 'oplijnen'].includes(k));
-  return kan.map(k => ({ k, naam: KNOP[k], goed: adv?.o === k, zin: schrijf(atcZin({ soort: k, naar: sim.naar?.(v, k) ?? 'departure', baan: v.wachtOp != null ? sim.veld.banen[v.wachtOp].a : v.baan }, v, sim)) }));
+  return kan.map(k => ({ k, naam: naamVan(k, v, sim), goed: adv?.o === k, zin: schrijf(atcZin({ soort: k, naar: sim.naar(v), baan: v.wachtOp != null ? sim.veld.banen[v.wachtOp].a : v.baan }, v, sim)) }));
 }
 const knop = (q, i) => `<button type="button" data-o="${q.k}" class="${q.k === 'stop' || q.k === 'doorstart' ? 'gevaar' : ''}${q.goed ? ' goed' : ''}" title="${q.zin}"><kbd>${i + 1}</kbd>${q.naam}</button>`;
 
@@ -35,7 +37,7 @@ export function vluchtMenu(doc, x, y, v, sim, doe) {
 /** Vult aan wat er op de opdrachtregel staat: eerst een roepnaam, daarna een opdracht. Geeft de hele regel, of ''. */
 export function vulAan(tekst, v, sim) {
   if (!tekst.trim()) return ''; const l = tekst.toLowerCase();
-  const zinnen = w => sim.kan(w).map(k => KNOP[k].toLowerCase()), vind = (begin, w) => zinnen(w).map(z => begin + z).find(z => z.startsWith(l) && z.length > l.length);
+  const zinnen = w => sim.kan(w).map(k => naamVan(k, w, sim).toLowerCase()), vind = (begin, w) => zinnen(w).map(z => begin + z).find(z => z.startsWith(l) && z.length > l.length);
   if (v) { const z = vind('', v); if (z) return tekst + z.slice(l.length); }
   for (const w of sim.opFreq) { const id = w.id.toLowerCase(); if (l.startsWith(id + ' ')) { const z = vind(id + ' ', w); return z ? tekst + z.slice(l.length) : ''; } }
   const w = sim.opFreq.find(q => q.id.toLowerCase().startsWith(l)); return w ? tekst + w.id.slice(tekst.length) + ' ' : '';

@@ -29,7 +29,7 @@ const slaOp = () => { if (dienst && sim) saves.zet({ ...dienst, op: Date.now(), 
 const veilig = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 function tekenMenu() {
   const l = saves.lees();
-  $('#saves').innerHTML = l.length ? l.map(s => `<div class="save"><div><b>${veilig(veld.naam)} Tower</b><i>${veilig(tm('saveRegel', { niveau: tm('n_' + s.niveau), min: Math.floor(s.stand.tijd / 60), score: s.stand.score }))}</i><i>${new Date(s.op).toLocaleString(welkeTaal(), { dateStyle: 'medium', timeStyle: 'short' })}</i></div><button type="button" data-wis="${veilig(s.id)}">${tm('wissen')}</button><button type="button" data-verder="${veilig(s.id)}">${tm('doorgaan')}</button></div>`).join('') : `<p>${tm('geenSaves')}</p>`;
+  $('#saves').innerHTML = l.length ? l.map(s => `<div class="save"><div><b>${veilig(veld.naam)} ${POS[s.positie] ?? 'Tower'}</b><i>${veilig(tm('saveRegel', { niveau: tm('n_' + s.niveau), min: Math.floor(s.stand.tijd / 60), score: s.stand.score }))}</i><i>${new Date(s.op).toLocaleString(welkeTaal(), { dateStyle: 'medium', timeStyle: 'short' })}</i></div><button type="button" data-wis="${veilig(s.id)}">${tm('wissen')}</button><button type="button" data-verder="${veilig(s.id)}">${tm('doorgaan')}</button></div>`).join('') : `<p>${tm('geenSaves')}</p>`;
   const nu = $('#niveaus input:checked')?.value ?? bewaar.lees('niveau', 'beginner');
   $('#niveaus').innerHTML = Object.keys(NIVEAU).map(n => `<label><input type="radio" name="niveau" value="${n}"${n === nu ? ' checked' : ''}><span><b>${tm('n_' + n)}</b><i>${tm('n_' + n + '_u')}</i></span></label>`).join('');
   $('#voorbeeldtekst').textContent = tm('voorbeeld', { veld: veld.naam, banen: veld.banen.length, gates: veld.gates.length, mij: veld.verkeer.length });
@@ -71,6 +71,7 @@ async function metarVoor(keus, eigen) {
   return { metar: maakMetar(veld.icao, nu), verzonnen: true };
 }
 
+const POS = { gnd: 'Ground', twr: 'Tower', beide: 'Ground and Tower' };
 /** Wat het scherm doet als de simulatie iets meldt. */
 const haken = {
   onRadio: r => { r.vlucht.roept = true; radio.piloot(r.vlucht, r.tekst, sim.klok); if (!gekozen || !sim.vlucht(gekozen)?.opFreq) kies(r.vlucht.id); },
@@ -88,22 +89,22 @@ async function begin(keus) {
   combinatie = openBanen(combinatie, +keus.aankomst, +keus.vertrek, (begint.getUTCHours() + Math.round(veld.pos[1] / 15) + 24) % 24);
   if (regel.eenBaan) combinatie = { landing: combinatie.landing.slice(0, 1), start: combinatie.start.slice(0, 1) };
   zetRadio();
-  sim = new Sim({ veld, maatschappijen, weer, combinatie, regel, perUurA: +keus.aankomst, perUurV: +keus.vertrek, begin: begint, ...haken });
+  sim = new Sim({ positie: keus.positie, veld, maatschappijen, weer, combinatie, regel, perUurA: +keus.aankomst, perUurV: +keus.vertrek, begin: begint, ...haken });
   // Meteen iets te doen: vertrekkers al onderweg en een aankomer op de eindnadering
-  if (+keus.vertrek) { sim.vertrek(.8); if (!regel.eenBaan) sim.vertrek(.55); }
-  if (+keus.aankomst) sim.aankomst(combinatie.landing[0], 10 * NM);
-  dienst = { id: Date.now().toString(36), veld: 'eham', niveau: keus.niveau, metar, verzonnen: !!verzonnen };
-  speel(t('begonnen', { roep: veld.roep, landen: combinatie.landing.join(t('en')), starten: combinatie.start.join(t('en')) }));
+  if (+keus.vertrek) { if (sim.ground) { sim.vertrek().klaarOm = 4; if (!regel.eenBaan) sim.vertrek().klaarOm = 25; if (sim.tower) sim.vertrek(.75); } else { sim.vertrek(.8); if (!regel.eenBaan) sim.vertrek(.55); } }
+  if (+keus.aankomst) sim.aankomst(combinatie.landing[0], (sim.tower ? 10 : 4) * NM);
+  dienst = { id: Date.now().toString(36), veld: 'eham', positie: keus.positie, niveau: keus.niveau, metar, verzonnen: !!verzonnen };
+  speel(t('begonnen', { roep: `${veld.roep} ${POS[sim.positie]}`, landen: combinatie.landing.join(t('en')), starten: combinatie.start.join(t('en')) }));
 }
 function hervat(s) {
   const { stand, op, ...d } = s; dienst = d; zetRadio();
-  sim = Sim.herstel(stand, { veld, maatschappijen, ...haken }); speel(t('hervat', { roep: veld.roep }));
+  sim = Sim.herstel(stand, { veld, maatschappijen, ...haken }); speel(t('hervat', { roep: `${veld.roep} ${POS[sim.positie]}` }));
 }
 
 function speel(eersteRegel) {
   const { weer, combinatie, regel } = sim, w = weer.wind;
-  $('#start').hidden = true; $('#werk').hidden = false; $('#werk').classList.toggle('eenvoudig', !regel.metar); $('#invoervak').hidden = !regel.typen; document.title = `${veld.icao} Tower – ATC Simulator`;
-  $('#frequentie').textContent = `${veld.roep.toUpperCase()} TWR ${veld.freq.twr}`;
+  $('#start').hidden = true; $('#werk').hidden = false; $('#werk').classList.toggle('eenvoudig', !regel.metar); $('#invoervak').hidden = !regel.typen; document.title = `${veld.icao} ${POS[sim.positie]} – ATC Simulator`;
+  $('#frequentie').textContent = `${veld.roep.toUpperCase()} ${[sim.ground && `GND ${veld.freq.gnd}`, sim.tower && `TWR ${veld.freq.twr}`].filter(Boolean).join('  ')}`;
   $('#banen').innerHTML = `<i class="t-aankomst" title="${t('landingsbanen')}">ARR ${combinatie.landing.join(' ')}</i><i class="t-vertrek" title="${t('startbanen')}">DEP ${combinatie.start.join(' ')}</i>`;
   $('#windkort').textContent = `${w.kt < 3 ? 'CALM' : `${w.vrb ? 'VRB' : String(w.richting).padStart(3, '0')}/${String(w.kt).padStart(2, '0')}${w.vlaag ? 'G' + w.vlaag : ''}`}  Q${weer.qnh}`;
   $('#metar').textContent = dienst.metar;
@@ -158,7 +159,7 @@ function draai() {
 
 function kies(id) { gekozen = id; aanvul(); }
 /** Een opdracht met een knop, cijfertoets of het menu bij het vliegtuig. */
-function geef(v, k) { if (k && sim.vlucht(v?.id)) voer(v, [k === 'over' ? { soort: 'over', naar: sim.naar?.(v, k) ?? 'departure' } : { soort: k }], true); }
+function geef(v, k) { if (k && sim.vlucht(v?.id)) voer(v, [k === 'over' ? { soort: 'over', naar: sim.naar(v) } : { soort: k }], true); }
 /** Grijze tekst achter wat er getypt is; pijl rechts of Tab neemt hem over. */
 function aanvul() { const i = $('#invoer'); if (!i || !sim) return ''; const heel = vulAan(i.value, sim.vlucht(gekozen), sim); $('#aanvulling').textContent = heel || (i.value ? '' : gekozen ? '' : t('tikEnter')); return heel; }
 

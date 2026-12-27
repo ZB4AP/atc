@@ -56,9 +56,10 @@ $versie = substr(md5(implode('', $map) . implode('', array_map('md5_file', glob(
 
     <fieldset>
       <legend data-t="positie"></legend>
-      <div class="keus rij">
-        <label><input type="radio" name="positie" disabled><span><b>Ground</b><i data-t="volgt"></i></span></label>
-        <label><input type="radio" name="positie" value="twr" checked><span><b>Tower</b><i data-t="towerUitleg"></i></span></label>
+      <div class="keus velden">
+        <label><input type="radio" name="positie" value="beide" checked><span><b>Ground + Tower</b><i data-t="beideUitleg"></i></span></label>
+        <label><input type="radio" name="positie" value="gnd"><span><b>Ground</b><i data-t="groundUitleg"></i></span></label>
+        <label><input type="radio" name="positie" value="twr"><span><b>Tower</b><i data-t="towerUitleg"></i></span></label>
         <label><input type="radio" name="positie" disabled><span><b>Radar</b><i data-t="volgt"></i></span></label>
       </div>
     </fieldset>

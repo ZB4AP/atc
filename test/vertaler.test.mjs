@@ -76,3 +76,13 @@ test('teksten voor de radio', () => {
   assert.equal(freqVoluit('121.205'), 'one two one decimal two zero five');
   assert.equal(freqVoluit('118.300', 'us'), 'one one eight point three');
 });
+
+test('ground: pushback, taxi, voorrang en kruisen', () => {
+  const V = [{ id: 'KLM1234', maat: 'KLM', nr: '1234', roep: 'KLM' }, { id: 'EZY52', maat: 'EZY', nr: '52', roep: 'Easy' }], B = ['36L', '18C', '36C', '24'];
+  const lees = z => vertaal(z, V, B).opdrachten?.map(o => [o.soort, o.baan ?? o.id ?? o.naar].filter(Boolean).join(' '));
+  assert.deepEqual(lees('KLM one two three four push back approved'), ['push']);
+  assert.deepEqual(lees('KLM1234 taxi to holding point runway three six left cross runway one eight center'), ['taxi 36L', 'kruisen 18C']);
+  assert.deepEqual(lees('KLM1234 taxi to runway 24 hold short'), ['taxi 24']);
+  assert.deepEqual(lees('KLM1234 give way to easy five two'), ['voorrang EZY52']);
+  assert.deepEqual(lees('KLM1234 taxi to the gate'), ['binnen']); assert.deepEqual(lees('KLM1234 continue taxi'), ['verder']); assert.deepEqual(lees('KLM1234 contact tower'), ['over tower']);
+});

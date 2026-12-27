@@ -12,7 +12,7 @@ const data = JSON.parse(readFileSync(new URL('../data/eham.json', import.meta.ur
 const veld = new Veld(data);
 function maak(metar = 'EHAM 271225Z 21010KT 9999 FEW035 08/05 Q1015 NOSIG', extra = {}) {
   const weer = leesMetar(metar), combinatie = kiesCombinatie(veld.combinaties, weer.wind, b => veld.kop(b).koers), radio = [];
-  const sim = new Sim({ veld, maatschappijen, weer, combinatie, kans: reeks(7), onRadio: r => radio.push({ ...r, tekst: schrijf(r.tekst) }), ...extra });
+  const sim = new Sim({ veld, maatschappijen, weer, combinatie, kans: reeks(7), positie: 'twr', onRadio: r => radio.push({ ...r, tekst: schrijf(r.tekst) }), ...extra });
   sim.volgendVertrek = 1e9; for (const b in sim.volgendeAankomst) sim.volgendeAankomst[b] = 1e9;  // de test bepaalt zelf het verkeer
   return { sim, radio };
 }
@@ -53,6 +53,7 @@ test('een vertrek van gate tot weg', () => {
   assert.ok(loop(sim, 120, () => v.fase === 'opbaan')); loop(sim, 20); assert.equal(v.fase, 'opbaan', 'wacht op de baan zonder startklaring');
   assert.ok(sim.opdracht(v, { soort: 'start', metWind: true }).ok);
   assert.ok(loop(sim, 120, () => v.fase === 'klim'), 'komt los');
+  assert.ok(sim.opdracht(v, { soort: 'over', naar: 'departure' }).ok);
   assert.ok(loop(sim, 300, () => !sim.vluchten.includes(v)), 'verdwijnt uit beeld');
   assert.equal(sim.teller.vertrek, 1); assert.ok(sim.score >= 10);
 });
@@ -121,7 +122,7 @@ test('geavanceerd: na een foute readback geldt de klaring niet, na herhalen wel'
   assert.ok(sim.opdracht(v, { soort: 'landen' }).ok); assert.ok(v.vrij.landen); assert.equal(sim.regels.at(-1).tekst, 'r_hersteld');
 });
 
-test('het spel is altijd Engels, het menu kan Nederlands', () => { zetTaal('nl'); assert.equal(tm('beginnen'), 'Dienst beginnen'); assert.equal(tekst('beginnen'), 'Start shift'); zetTaal('en'); assert.equal(tekst('beginnen'), 'Start shift'); assert.equal(tekst('r_wachten', { id: 'KLM1' }), 'KLM1 has been waiting at the runway for a long time'); });
+test('het spel is altijd Engels, het menu kan Nederlands', () => { zetTaal('nl'); assert.equal(tm('beginnen'), 'Dienst beginnen'); assert.equal(tekst('beginnen'), 'Start shift'); zetTaal('en'); assert.equal(tekst('beginnen'), 'Start shift'); assert.equal(tekst('r_wachten', { id: 'KLM1' }), 'KLM1 has been waiting for you for a long time'); });
 
 test('op het scherm staat KLM94X, alleen de stem spreekt het voluit uit', () => {
   const { sim } = maak(), v = Object.assign(sim.aankomst('18R', 8 * NM), { id: 'KLM94X', maat: 'KLM', nr: '94X', roep: 'KLM' }); loop(sim, 2);
@@ -141,4 +142,42 @@ test('bewaren en hervatten geeft precies hetzelfde vervolg', () => {
 test('aantal banen: nacht en daluren twee, piek drie', () => {
   const c = { landing: ['06', '36R'], start: ['36L', '36C'] }, n = (...a) => { const o = openBanen(c, ...a); return `${o.landing.length}+${o.start.length}`; };
   assert.equal(n(30, 30, 2), '1+1'); assert.equal(n(8, 8, 12), '1+1'); assert.equal(n(24, 14, 12), '2+1'); assert.equal(n(14, 24, 12), '1+2');
+});
+
+test('ground: van gate naar baan en overdracht, landing naar de gate', () => {
+  const { sim, radio } = maak(undefined, { positie: 'gnd' }), v = sim.vertrek();
+  assert.ok(loop(sim, 100, () => v.vraagt === 'push')); assert.match(radio.at(-1).tekst, /Ground, .* request push and start/); assert.deepEqual(sim.kan(v), ['push']);
+  assert.ok(sim.opdracht(v, { soort: 'push' }).ok); assert.ok(loop(sim, 400, () => v.vraagt === 'taxi'), 'vraagt na de pushback om te taxiën');
+  assert.match(schrijf(sim.opdracht(v, { soort: 'taxi', baan: v.baan }).zin), /^Taxi to holding point runway/); loop(sim, 30); assert.ok(v.snelheid > 0);
+  assert.ok(sim.opdracht(v, { soort: 'wacht' }).ok); loop(sim, 10); assert.equal(v.snelheid, 0); assert.ok(sim.kan(v).includes('verder')); assert.ok(sim.opdracht(v, { soort: 'door' }).ok);
+  assert.ok(loop(sim, 2400, () => v.fase === 'wachtpunt')); assert.deepEqual(sim.kan(v), ['over']); assert.ok(sim.opdracht(v, { soort: 'over', naar: 'tower' }).ok);
+  assert.ok(loop(sim, 600, () => v.hoogte > 0), 'de toren laat hem starten');
+  const a = sim.aankomst(sim.combinatie.landing[0], 6 * NM); assert.ok(loop(sim, 900, () => a.vraagt === 'gate'), 'landt zonder hulp en vraagt de gate');
+  assert.ok(sim.opdracht(a, { soort: 'binnen' }).ok); assert.ok(loop(sim, 2400, () => !sim.vluchten.includes(a))); assert.equal(sim.score, 10); assert.equal(sim.teller.incident, 0);
+});
+
+test('ground en tower samen, voorrang en vooraf kruisen', () => {
+  const { sim } = maak(undefined, { positie: 'beide' }), v = sim.vertrek(.3), q = sim.vertrek(.5);
+  assert.ok(v.opFreq); const r = sim.opdracht(v, { soort: 'voorrang', id: q.id });
+  if (Math.hypot(v.x - q.x, v.y - q.y) < 700) { assert.ok(r.ok); loop(sim, 5); assert.equal(v.snelheid, 0); }
+  assert.ok(loop(sim, 1500, () => !v.voorrang), 'rijdt vanzelf verder');
+  const s = Sim.herstel(JSON.parse(JSON.stringify(sim.bewaar())), { veld, maatschappijen }); assert.equal(s.positie, 'beide'); assert.ok(s.ground && s.tower);
+});
+
+test('ground: een uur druk verkeer loopt niet vast', () => {
+  for (const zaad of [3, 11]) {
+    const weer = leesMetar('EHAM 271225Z 21010KT 9999 FEW035 08/05 Q1015'), sim = new Sim({ veld, maatschappijen, weer, combinatie: { landing: ['18R'], start: ['24'] }, kans: reeks(zaad), positie: 'gnd', perUurA: 20, perUurV: 20 }), stil = new Map(); let max = 0;
+    for (let i = 0; i < 7200 * 2; i++) {
+      sim.stap(.5);
+      if (i % 10 === 0) for (const v of sim.opFreq) { const k = sim.kan(v); if (v.vraagt) sim.opdracht(v, { soort: k[0] }); else if (v.fase === 'wachtpunt') sim.opdracht(v, { soort: 'over', naar: 'tower' }); }
+      for (const v of sim.vluchten) if (['taxi', 'taxiin'].includes(v.fase) && !v.snelheid) { stil.set(v.id, (stil.get(v.id) ?? 0) + .5); max = Math.max(max, stil.get(v.id)); } else stil.delete(v.id);
+    }
+    assert.ok(max < 420, `langst stil: ${max} s`); assert.equal(sim.teller.incident, 0); assert.ok(sim.score > 100, `score ${sim.score}`);
+  }
+});
+
+test('de speler draagt een vertrekker over aan departure', () => {
+  const { sim } = maak(undefined, { positie: 'beide' }), v = sim.vertrek(.98); assert.ok(loop(sim, 900, () => v.fase === 'wachtpunt' || v.wachtOp != null)); if (v.wachtOp != null) { sim.opdracht(v, { soort: 'kruisen' }); loop(sim, 900, () => v.fase === 'wachtpunt'); }
+  sim.opdracht(v, { soort: 'start' }); assert.ok(loop(sim, 300, () => v.fase === 'klim')); assert.deepEqual(sim.kan(v), ['over']); assert.equal(sim.naar(v), 'departure');
+  assert.match(schrijf(sim.opdracht(v, { soort: 'over', naar: 'departure' }).zin), /^Departure 121.205/); assert.ok(!v.opFreq); assert.ok(sim.regels.some(r => r.soort === 'over'));
 });
