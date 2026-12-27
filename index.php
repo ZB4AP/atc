@@ -4,13 +4,7 @@
  */
 header('Cache-Control: no-cache');
 header('X-Content-Type-Options: nosniff');
-$js = glob(__DIR__ . '/js/*.js') ?: [];
-$map = [];
-foreach ($js as $f) {
-    $n = 'js/' . basename($f);
-    $map["./$n"] = "./$n?v=" . substr(md5_file($f), 0, 10);
-}
-$versie = substr(md5(implode('', $map) . implode('', array_map('md5_file', glob(__DIR__ . '/{data/*.json,css/*.css,js/lib/*}', GLOB_BRACE) ?: []))), 0, 10);
+require __DIR__ . '/inc/versie.php';
 ?>
 <!DOCTYPE html>
 <html lang="en" data-versie="<?= $versie ?>">
@@ -36,6 +30,7 @@ $versie = substr(md5(implode('', $map) . implode('', array_map('md5_file', glob(
       <h2 data-t="nieuwSpel"></h2>
       <button type="button" class="groot" id="single"><b data-t="single"></b><i data-t="single_u"></i></button>
       <button type="button" class="groot" disabled><b data-t="multi"></b><i data-t="multi_u"></i></button>
+      <a class="groot" href="help/"><b data-t="hulp"></b><i data-t="hulp_u"></i></a>
       <button type="button" class="link" data-open="toetsen" data-t="instellingen"></button>
     </section>
 
@@ -126,6 +121,7 @@ $versie = substr(md5(implode('', $map) . implode('', array_map('md5_file', glob(
     </header>
     <div id="schermkeuze" hidden></div>
     <div class="hoek"><button type="button" id="zoomin" data-t-title="inzoomen">+</button><button type="button" id="zoomuit" data-t-title="uitzoomen">−</button><button type="button" id="zoomveld" data-t="helVeld"></button></div>
+    <div id="oefening" hidden></div>
     <div id="melding" role="alert" hidden></div>
     <div id="regel"><div id="tip" aria-live="polite"></div><div id="verstaan" aria-live="polite"></div></div>
   </div>
@@ -169,7 +165,7 @@ $versie = substr(md5(implode('', $map) . implode('', array_map('md5_file', glob(
     <dt><kbd>F1</kbd> – <kbd>F4</kbd></dt><dd data-t="k_p"></dd>
     <dt data-t="muis"></dt><dd data-t="k_muis"></dd>
   </dl>
-  <div class="knoppen"><button type="button" class="hoofd" data-sluit data-t="sluiten"></button></div>
+  <div class="knoppen"><a href="help/" target="_blank" data-t="hulp"></a><button type="button" class="hoofd" data-sluit data-t="sluiten"></button></div>
 </dialog>
 
 <dialog id="uitslag">

@@ -1,0 +1,23 @@
+/* De handleiding */
+html:has(.hulp){height:auto;scroll-behavior:smooth;scroll-padding-top:24px}
+.hulp{display:grid;grid-template-columns:250px minmax(0,860px);gap:0 64px;height:auto;overflow:visible;font-size:16px;line-height:1.6}
+#hulpnav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:32px 0 24px 32px;display:flex;flex-direction:column;gap:2px;background:var(--paneel)}
+#hulpnav a{padding:6px 14px;color:var(--dof);text-decoration:none;border-left:3px solid transparent}#hulpnav a:hover{color:var(--tekst)}#hulpnav a[aria-current]{color:#fff;border-color:var(--vertrek)}
+#hulpnav .terug{margin-bottom:18px;color:var(--vertrek)}#hulpnav .taalkeus{margin:auto 0 0 4px;padding-top:20px}
+#hulp{padding:44px 32px 120px 0}#hulp h1{font-size:38px;line-height:1.1;margin-bottom:12px}#hulp h2{margin:64px 0 12px;font-size:26px;line-height:1.2}#hulp h3{margin:28px 0 10px;font-size:18px}#hulp h4{font-size:16px}
+#hulp p{max-width:68ch}.intro{font-size:18px}
+#hulp code{font:14px var(--mono);color:#fff}#hulp a{color:var(--vertrek);text-underline-offset:3px}
+.film{border:1px solid var(--rand)}.keuze{display:flex;border-bottom:1px solid var(--rand)}.keuze button{height:42px;padding:0 18px;border:0;background:none}.keuze button:hover,.keuze button[aria-pressed=true]{background:var(--verhoogd);color:#fff}.keuze #speel{margin-left:auto;color:var(--vertrek)}
+#demo{display:block;width:100%;height:400px}
+#stappen{list-style:none;counter-reset:s;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));border-top:1px solid var(--rand)}
+#stappen li{counter-increment:s;min-height:210px;padding:12px 14px;font-size:14px;line-height:1.45;color:var(--dof)}#stappen li+li{border-left:1px solid var(--rand)}#stappen li>p:first-child::before{content:counter(s) '. '}
+#stappen .nu{background:var(--paneel);color:var(--tekst)}#stappen .piloot,#stappen .jij{margin-top:8px;font:13px/1.45 var(--mono)}#stappen .jij{color:var(--aankomst)}#stappen .nu .piloot{color:#fff}
+.oefenlijst{list-style:none;padding:0;margin-top:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 28px}.oefenlijst a{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--rand);text-decoration:none}.oefenlijst b{color:var(--tekst)}.oefenlijst a:hover b{color:var(--vertrek)}
+.zin,.metar{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0;align-items:stretch}.zin div,.metar div{display:grid;padding:10px 14px;background:var(--paneel)}.zin b,.metar b{font:700 16px var(--mono);color:#fff}.zin span,.metar span{font-size:14px;color:var(--dof)}
+.zeg{flex:none;width:32px;height:32px;margin-right:10px;border:1px solid var(--rand);border-radius:50%;background:none;color:var(--vertrek);font-size:11px;line-height:1;vertical-align:middle}.zeg:hover{background:var(--verhoogd)}.zin .zeg{align-self:center;margin-left:8px}
+.paren{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px 24px;margin:16px 0}.paren dt{font-weight:700}.paren dd{color:var(--dof)}.hulp kbd{color:var(--tekst)}
+.opdrachten section{display:grid;grid-template-columns:170px minmax(0,1fr);gap:4px 24px;padding:16px 0;border-top:1px solid var(--rand)}.opdrachten section>:not(h4){grid-column:2}.opdrachten section p:not(.voorbeeld){color:var(--dof);grid-row:1}.opdrachten h4{grid-row:1}.voorbeeld{display:flex;align-items:center}
+.letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:4px;margin-top:14px}.letters button{display:flex;align-items:baseline;gap:10px;padding:9px 12px;border:0;background:var(--paneel);text-align:left;color:var(--dof)}.letters button:hover{background:var(--verhoogd);color:#fff}.letters b{font:700 18px var(--mono);color:#fff}
+#zoek{width:100%;max-width:420px;height:42px;margin:14px 0;padding:0 14px;border:1px solid var(--rand);border-radius:var(--r);background:var(--paneel)}
+.hulp table{width:100%;border-collapse:collapse}.hulp th{text-align:left;color:var(--dof);font-weight:400}.hulp th,.hulp td{padding:7px 14px 7px 0;border-bottom:1px solid var(--rand)}.punten{max-width:560px}.punten td:last-child{text-align:right;font:700 15px var(--mono)}.plus{color:var(--vrij)}.min{color:var(--conflict)}
+@media (max-width:900px){.hulp{display:block;overflow:visible}#hulpnav{position:static;height:auto;padding:20px}#hulp{padding:24px 20px 80px}.paren,.opdrachten section{grid-template-columns:1fr}.opdrachten section>*{grid-column:1!important;grid-row:auto!important}.roep td:nth-child(3),.roep th:nth-child(3){display:none}#demo{height:280px}}

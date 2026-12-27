@@ -181,3 +181,14 @@ test('de speler draagt een vertrekker over aan departure', () => {
   sim.opdracht(v, { soort: 'start' }); assert.ok(loop(sim, 300, () => v.fase === 'klim')); assert.deepEqual(sim.kan(v), ['over']); assert.equal(sim.naar(v), 'departure');
   assert.match(schrijf(sim.opdracht(v, { soort: 'over', naar: 'departure' }).zin), /^Departure 121.205/); assert.ok(!v.opFreq); assert.ok(sim.regels.some(r => r.soort === 'over'));
 });
+
+test('elke oefening staat klaar en is te halen', async () => {
+  const { OEFENINGEN, zetKlaar } = await import('../js/oefenen.js'); const velden = {};
+  for (const o of OEFENINGEN) for (const zaad of [1, 2, 3, 4, 5, 6]) {
+    const V = velden[o.veld] ??= new Veld(JSON.parse(readFileSync(new URL(`../data/${o.veld}.json`, import.meta.url)))), sim = new Sim({ veld: V, maatschappijen, weer: leesMetar(o.metar), combinatie: o.banen, regel: { ...NIVEAU.beginner, zelfKruisen: false }, perUurA: 0, perUurV: 0, kans: reeks(zaad) });
+    const v = zetKlaar(sim, o), st = { v }; assert.ok(sim.vluchten.includes(v) && v.opFreq, `${o.id}: vlucht op de frequentie`); assert.ok(!o.klaar(sim, v, st), `${o.id}: nog niet klaar`);
+    const doe = { push: ['push'], taxi: ['taxi'], wacht: ['wacht', 'verder'], voorrang: ['voorrang'], kruisen: ['kruisen'], start: ['start'], oplijnen: ['oplijnen', 'start'], departure: ['over'], landen: ['landen'], doorstart: ['doorstart'], gate: ['binnen'] }[o.id]; if (!doe) continue;
+    let af = false; for (const s of doe) { const r = sim.opdracht(v, { soort: s, naar: sim.naar(v) }); assert.ok(r.ok, `${o.id}/${zaad}: ${s} ${schrijf(r.zin)}`); af = loop(sim, s === 'oplijnen' ? 90 : s === 'wacht' ? 3 : 200, () => o.klaar(sim, v, st) || (assert.ok(!o.mis?.(sim, v), o.id + ' gaat mis'), false)); }
+    assert.ok(af, `${o.id} is te halen`);
+  }
+});

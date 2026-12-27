@@ -74,6 +74,8 @@ const T = {
   mic: ['Microphone', 'Microfoon'], mic_std: ['Microphone of the computer', 'Microfoon van de computer'], mic_test: ['Test microphone', 'Microfoon testen'], mic_stop: ['Stop test', 'Test stoppen'],
   mic_praat: ['Say something. The bar should move. Listening to: {n}', 'Zeg iets. De balk moet bewegen. Luistert naar: {n}'], mic_goed: ['The microphone works: {n}', 'De microfoon werkt: {n}'], mic_stil: ['No sound from "{n}". Choose another microphone, or check whether it is muted.', 'Geen geluid van "{n}". Kies een andere microfoon, of kijk of hij gedempt is.'],
   s_fout: ['Speech recognition failed: {f}', 'Herkennen is niet gelukt: {f}'],
+  hulp: ['Manual and practice', 'Handleiding en oefenen'], hulp_u: ['Learn every instruction step by step', 'Leer elke opdracht stap voor stap'],
+  o_goed: ['Done. That is how it works.', 'Gelukt. Zo werkt het.'], o_mis: ['That went wrong. Try it again.', 'Dat ging mis. Probeer het opnieuw.'], o_volgende: ['Next exercise', 'Volgende oefening'], o_opnieuw: ['Try again', 'Opnieuw'], o_terug: ['Back to the manual', 'Terug naar de handleiding'], o_spelen: ['Start a shift', 'Dienst beginnen'],
   afgelopen: ['Shift finished', 'Dienst afgelopen'], duur: ['Length of the shift', 'Duur van de dienst'], min: ['{n} min', '{n} min'], score: ['Score', 'Score'], verderSpelen: ['Keep playing', 'Verder spelen'], nieuw: ['New shift', 'Nieuwe dienst'],
   startfout: ['Something went wrong: {f}.', 'Er ging iets mis: {f}.'], verversen: ['Refresh', 'Verversen']
 };

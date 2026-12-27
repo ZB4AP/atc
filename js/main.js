@@ -13,6 +13,7 @@ import { tekenStrippen } from './strippen.js';
 import { tekenBalk, vluchtMenu, vulAan } from './balk.js';
 import { Radio } from './radio.js';
 import { Spraak } from './spraak.js';
+import { OEFENINGEN, zetKlaar } from './oefenen.js';
 
 const $ = s => document.querySelector(s) ?? vensters?.zoek(s); // een scherm kan in een los browservenster staan
 const bewaar = { lees: (k, anders) => { try { return JSON.parse(localStorage.getItem('atc-' + k)) ?? anders; } catch { return anders; } }, zet: (k, w) => { try { localStorage.setItem('atc-' + k, JSON.stringify(w)); } catch { /* geen opslag */ } } };
@@ -22,8 +23,9 @@ let veld, maatschappijen, sim, vensters, radar, lucht, radio, spraak, gekozen = 
 
 /* ── bewaarde diensten: nu in de browser, later bij het account ── */
 const saves = { lees: () => bewaar.lees('saves', []), zet(s) { bewaar.zet('saves', [s, ...this.lees().filter(q => q.id !== s.id)].slice(0, 8)); }, wis(id) { bewaar.zet('saves', this.lees().filter(q => q.id !== id)); } };
+let oefening = null;                                // { id, st, klaar } van de lopende oefening
 let dienst = null;                                  // { id, veld, niveau, metar, verzonnen } van de lopende dienst
-const slaOp = () => { if (dienst && sim) saves.zet({ ...dienst, op: Date.now(), stand: sim.bewaar() }); };
+const slaOp = () => { if (dienst && !oefening && sim) saves.zet({ ...dienst, op: Date.now(), stand: sim.bewaar() }); };
 
 /* ── vliegvelden: pas ophalen als ze nodig zijn ── */
 const velden = new Map();
@@ -69,6 +71,7 @@ async function opstart() {
   $('#startform').addEventListener('submit', e => { e.preventDefault(); begin(Object.fromEntries(new FormData(e.target))); });
   document.addEventListener('click', e => { const k = e.target.closest('[data-taal]'); if (k) taalOp(k.dataset.taal); });
   instellingen(); await spraak.kies(bewaar.lees('motor', 'auto'));
+  const oef = new URLSearchParams(location.search).get('oefen'); if (oef) await beginOefening(oef);
 }
 
 async function metarVoor(keus, eigen) {
@@ -104,6 +107,21 @@ async function begin(keus) {
   dienst = { id: Date.now().toString(36), veld: keus.veld, naam: veld.naam, positie: keus.positie, niveau: keus.niveau, metar, verzonnen: !!verzonnen };
   speel(t('begonnen', { roep: `${veld.roep} ${POS[sim.positie]}`, landen: combinatie.landing.join(t('en')), starten: combinatie.start.join(t('en')) }));
 }
+/** Een oefening uit de handleiding: één situatie, één doel. */
+async function beginOefening(id) {
+  const o = OEFENINGEN.find(q => q.id === id); if (!o) return; veld = await laadVeld(o.veld); const weer = leesMetar(o.metar);
+  zetRadio(); let stil = true;
+  const h = { onRadio: r => { if (!stil) haken.onRadio(r); else r.vlucht.roept = true; }, onGebeurd: r => { if (!stil) haken.onGebeurd(r); } };
+  sim = new Sim({ positie: 'beide', veld, maatschappijen, weer, combinatie: o.banen, regel: { ...NIVEAU.beginner, typen: true, zelfKruisen: false }, perUurA: 0, perUurV: 0, begin: beginTijd('dag'), ...h });
+  oefening = { ...o, st: { v: zetKlaar(sim, o) } }; stil = false; dienst = { metar: o.metar };
+  speel(oefening.titel[0]); kies(oefening.st.v.id); tekenOefening();
+}
+function tekenOefening(af) {
+  const i = OEFENINGEN.findIndex(q => q.id === oefening.id), n = welkeTaal() === 'nl' ? 1 : 0, vol = OEFENINGEN[i + 1], el = $('#oefening'); el.hidden = false; el.className = af ?? ''; el.lang = welkeTaal();
+  el.innerHTML = `<b>${oefening.titel[n]}</b><p>${af ? tm(af === 'goed' ? 'o_goed' : 'o_mis') : oefening.doe[n].replace('{id}', oefening.st.v.id)}</p><nav>${af === 'goed' ? (vol ? `<a class="hoofd" href="?oefen=${vol.id}">${tm('o_volgende')}</a>` : `<a class="hoofd" href="./">${tm('o_spelen')}</a>`) : ''}${af ? `<a href="?oefen=${oefening.id}">${tm('o_opnieuw')}</a>` : ''}<a href="help/#oefenen">${tm('o_terug')}</a></nav>`;
+  if (af === 'goed') bewaar.zet('geoefend', [...new Set([...bewaar.lees('geoefend', []), oefening.id])]);
+}
+
 async function hervat(s) {
   const { stand, op, ...d } = s; veld = await laadVeld(d.veld); dienst = d; zetRadio();
   sim = Sim.herstel(stand, { veld, maatschappijen, ...haken }); speel(t('hervat', { roep: `${veld.roep} ${POS[sim.positie]}` }));
@@ -155,6 +173,7 @@ function beeld(nu) {
     beeld.traag = nu;
     if (vensters.isOpen('strips')) tekenStrippen($('#strippen'), sim, gekozen); if (vensters.isOpen('lijst')) tekenLijst($('#lijst'), sim, gekozen); if (vensters.isOpen('banen')) tekenBanen($('#banenbeeld'), veld, sim, bezet); tekenBalk($('#gekozen'), $('#knoppen'), $('#tip'), sim.vlucht(gekozen), sim);
     $('#klok').textContent = sim.klok.toISOString().slice(11, 19); $('#score').textContent = sim.score;
+    if (oefening && !oefening.af) { const { v } = oefening.st; if (oefening.klaar(sim, v, oefening.st)) { oefening.af = 'goed'; tekenOefening('goed'); } else if (oefening.mis?.(sim, v) || !sim.vluchten.includes(v)) { oefening.af = 'mis'; tekenOefening('mis'); } }
     if (meldingTot && nu > meldingTot) { $('#melding').hidden = true; meldingTot = 0; }
     if (gekozen && !sim.vlucht(gekozen)) gekozen = null;
   }
@@ -191,7 +210,7 @@ function zin(zinnen, gesproken) {
   const el = $('#verstaan'), opFreq = sim.opFreq; let eerste = null;
   for (const z of zinnen) {
     const r = vertaal(z, opFreq, veld.baannamen, veld.namen); eerste ??= r;
-    if (!r.fout) { el.className = ''; el.textContent = t(gesproken ? 'verstaan' : 'verstuurd', { z }); voer(r.vlucht, r.opdrachten, r.wind); return true; }
+    if (!r.fout) { el.className = ''; el.textContent = t(gesproken ? 'verstaan' : 'verstuurd', { z }); if (oefening) oefening.st[gesproken ? 'gesproken' : 'getypt'] = true; voer(r.vlucht, r.opdrachten, r.wind); return true; }
   }
   el.className = 'fout';
   if (!eerste) toonFout();
@@ -245,6 +264,7 @@ function bedien() {
   $('#zoomin').onclick = () => radar.zoom(1.4); $('#zoomuit').onclick = () => radar.zoom(1 / 1.4); $('#zoomveld').onclick = () => radar.heelVeld();
   $('#hulp').onclick = openInstellingen;
   $('#einde').onclick = () => {
+    if (oefening) { location.href = 'help/#oefenen'; return; }
     if (!pauze) wissel(); const per = new Map(); for (const r of sim.regels) { const q = per.get(r.tekst) ?? [0, 0]; q[0]++; q[1] += r.p; per.set(r.tekst, q); }
     const naam = k => t(k, { id: 'aircraft', b: 'runway', ids: '' }).replace(/: ?$/, '');
     $('#uitslagtabel').innerHTML = `<tr><td>${t('duur')}</td><td>${t('min', { n: Math.floor(sim.tijd / 60) })}</td></tr>` + [...per].map(([k, [n, p]]) => `<tr><td>${n} × ${naam(k)}</td><td>${p > 0 ? '+' : ''}${p}</td></tr>`).join('') + `<tr><td><b>${t('score')}</b></td><td><b>${sim.score}</b></td></tr>`;
