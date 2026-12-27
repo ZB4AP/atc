@@ -85,7 +85,7 @@
     <output id="klok" data-t-title="klokT"></output>
     <div class="banen" id="banen" data-t-title="banenT"></div>
     <output id="windkort" data-t-title="windT"></output>
-    <div class="schermen"><label><span data-t="camera"></span> <select id="camera"></select></label><span id="vensterknoppen"></span></div>
+    <div class="schermen"><span id="vensterknoppen"></span></div>
     <div class="rechts">
       <output id="score" data-t-title="scoreT">0</output>
       <button type="button" id="snelheid" data-t-title="snelT">1×</button>
@@ -97,16 +97,15 @@
   </header>
 
   <div id="vlak">
-    <div id="uitzicht" data-t-label="uitzicht"></div>
+    <div id="kaart" data-t-label="grondradar">
+      <canvas id="radar"></canvas>
+      <div class="hoek"><button type="button" id="zoomin" data-t-title="inzoomen">+</button><button type="button" id="zoomuit" data-t-title="uitzoomen">−</button><button type="button" id="zoomveld" data-t-title="helVeld">▣</button></div>
+    </div>
     <div id="melding" role="alert" hidden></div>
   </div>
 
   <div id="strippen" data-t-label="strippen" hidden></div>
-  <div id="kaart" data-t-label="grondradar" hidden>
-    <canvas id="radar"></canvas>
-    <div id="inzet"><canvas id="lucht"></canvas></div>
-    <div class="hoek"><button type="button" id="zoomin" data-t-title="inzoomen">+</button><button type="button" id="zoomuit" data-t-title="uitzoomen">−</button><button type="button" id="zoomveld" data-t-title="helVeld">▣</button></div>
-  </div>
+  <div id="inzet" data-t-label="nadering" hidden><canvas id="lucht"></canvas></div>
   <div id="radio" data-t-label="radio" aria-live="polite" hidden><p class="leeg" data-t="radioLeeg"></p></div>
   <div id="lijst" hidden></div>
   <div id="banenpaneel" hidden><canvas id="banenbeeld"></canvas></div>
@@ -131,7 +130,11 @@
   <label><input type="radio" name="motor" value="auto" checked> <span data-t="m_auto"></span></label>
   <label><input type="radio" name="motor" value="model"> <span data-t="m_model"></span></label>
   <label><input type="radio" name="motor" value="browser"> <span data-t="m_browser"></span></label>
-  <p id="spraakstand" class="t-dof"></p>
+  <p id="spraakstand" class="t-dof" role="status"></p>
+  <h2 data-t="mic"></h2>
+  <div class="mic"><select id="mic" data-t-label="mic"></select><button type="button" id="mictest" data-t="mic_test"></button></div>
+  <div id="micbalk" hidden><i></i></div>
+  <p id="micstand" class="t-dof" role="status"></p>
   <h2 data-t="toetsen"></h2>
   <dl>
     <dt><kbd>Ctrl</kbd> <span data-t="ingedrukt"></span></dt><dd data-t="k_spatie"></dd>
@@ -140,7 +143,6 @@
     <dt><kbd>Enter</kbd></dt><dd data-t="k_enter"></dd>
     <dt><kbd>Esc</kbd></dt><dd data-t="k_esc"></dd>
     <dt><kbd>P</kbd></dt><dd data-t="k_p"></dd>
-    <dt><kbd>V</kbd></dt><dd data-t="k_v"></dd>
     <dt data-t="muis"></dt><dd data-t="k_muis"></dd>
   </dl>
   <div class="knoppen"><button type="button" class="hoofd" data-sluit data-t="sluiten"></button></div>

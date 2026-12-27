@@ -5,14 +5,14 @@ const BASIS = { streep: '#cfd8e0', tekst: '#ffffff', V: '#7cc0ff', A: '#f4cf6b',
 /* Kleuren naar de schermen in de toren van Schiphol: grond is het groene scherm, lucht het grijze naderingsbeeld in de hoek */
 const KLEUREN = {
   menu: { ...BASIS, grond: '#1b2530', taxi: '#586673', platform: '#3b4855', baan: '#0d1217', dof: '#7f909f', bezet: '#3a2226' },
-  grond: { ...BASIS, grond: '#3cc95a', taxi: '#4a4e50', platform: '#6a6e6e', baan: '#1d1f21', dof: '#0b2c13', bezet: '#8d1f1f', V: '#e4f2ff', A: '#ffe14d', naamDoos: true, doos: 'rgba(28,31,33,.88)', rand: '#14181a' },
+  grond: { ...BASIS, grond: '#2f9a49', taxi: '#4a4e50', platform: '#6a6e6e', baan: '#1d1f21', dof: '#0b2c13', bezet: '#8d1f1f', V: '#e4f2ff', A: '#ffe14d', naamDoos: true, doos: 'rgba(28,31,33,.88)', rand: '#14181a' },
   lucht: { ...BASIS, grond: '#4f4a49', taxi: '#7d7674', platform: '#625c5a', baan: '#c9c2bd', dof: '#a39b97', bezet: '#ff6b6b', V: '#cfe3f5', A: '#ffe14d', doos: 'rgba(60,55,54,.8)' }
 };
 
 export class Grondradar {
   constructor(canvas, veld, { vast = false, soort = 'menu' } = {}) {
     Object.assign(this, { canvas, veld, vast, soort, K: KLEUREN[soort], c: canvas.getContext('2d'), cx: 0, cy: 0, s: .05, gekozen: null, onKies: () => {}, landing: [], start: [] });
-    const xs = veld.punten.map(p => p[0]), ys = veld.punten.map(p => p[1]);
+    const p = [...veld.punten, ...veld.banen.flatMap(b => [b.pa, b.pb])], xs = p.map(q => q[0]), ys = p.map(q => q[1]);
     this.kader = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     new ResizeObserver(() => this.#maat()).observe(canvas); this.#maat(); this.heelVeld();
     if (!vast) this.#bedien();
@@ -21,8 +21,9 @@ export class Grondradar {
   #maat() { const r = this.canvas.getBoundingClientRect(), d = devicePixelRatio || 1; this.b = r.width; this.h = r.height; this.canvas.width = Math.max(1, r.width * d); this.canvas.height = Math.max(1, r.height * d); this.c.setTransform(d, 0, 0, d, 0, 0); if (!this.gezet) this.heelVeld(false); }
   #pas(x0, y0, x1, y1, rand = 40) { if (!this.b) return; this.cx = (x0 + x1) / 2; this.cy = (y0 + y1) / 2; this.s = Math.min((this.b - rand * 2) / (x1 - x0), (this.h - rand * 2) / (y1 - y0)); }
   heelVeld(zelf = true) {
-    let [x0, y0, x1, y1] = this.kader; if (this.soort === 'grond') { x0 -= (x1 - x0) * .12; y0 -= (y1 - y0) * .1; } // links onder ligt de inzet
-    this.#pas(x0, y0, x1, y1); this.gezet = zelf && !!this.b; }
+    const [x0, y0, x1, y1] = this.kader; this.#pas(x0, y0, x1, y1);
+    // De grondradar is het hele scherm; het veld komt in het deel dat de vensters vrijlaten
+    if (this.soort === 'grond' && this.b > 820) { const l = this.b * .285, o = this.h * .385, b = this.b - l, h = this.h - o; this.s = Math.min((b - 110) / (x1 - x0), (h - 92) / (y1 - y0)); this.cx = (x0 + x1) / 2 - l / 2 / this.s; this.cy = (y0 + y1) / 2 - o / 2 / this.s; } this.gezet = zelf && !!this.b; }
   /** Veld met de eindnadering van de landingsbanen in beeld. */
   metLucht() {
     let [x0, y0, x1, y1] = this.kader;
@@ -57,8 +58,9 @@ export class Grondradar {
     // Taxibanen en platform
     const pad = (kies, kleur, breed) => { c.beginPath(); for (const [u, v, , push] of veld.lijnen) { if (!kies(u, v, push)) continue; const [x0, y0] = this.scherm(veld.punten[u][0], veld.punten[u][1]), [x1, y1] = this.scherm(veld.punten[v][0], veld.punten[v][1]); c.moveTo(x0, y0); c.lineTo(x1, y1); } c.strokeStyle = kleur; c.lineWidth = breed; c.stroke(); };
     const opBaan = (u, v) => veld.punten[u][2] && veld.punten[v][2];
-    pad((u, v, push) => push && !opBaan(u, v), K.platform, Math.max(1, 16 * s));
-    pad((u, v, push) => !push && !opBaan(u, v), K.taxi, Math.max(this.soort === 'lucht' ? .7 : 1.5, 23 * s));
+    if (this.soort !== 'lucht') { c.fillStyle = K.platform; for (const g of veld.gates) { const [x, y] = this.scherm(...veld.punten[g.n]); c.beginPath(); c.arc(x, y, Math.max(2, g.r * 1.7 * s), 0, 7); c.fill(); } }
+    pad((u, v, push) => push && !opBaan(u, v), K.platform, Math.max(1.6, 30 * s));
+    pad((u, v, push) => !push && !opBaan(u, v), K.taxi, Math.max(this.soort === 'lucht' ? .7 : 2.4, 23 * s));
 
     if (this.soort !== 'grond' || s < .03)
     // Eindnadering van de landingsbanen, met een streepje per mijl

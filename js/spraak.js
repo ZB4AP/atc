@@ -7,7 +7,38 @@ import { tm as t } from './taal.js';
 const MODEL = 'model/whisper-base.en/klaar.json', WERKER = 'js/lib/spraak-werker.js';
 
 export class Spraak {
-  constructor(onStand = () => {}) { this.onStand = onStand; this.motor = null; this.nr = 0; }
+  /** onStand(tekst) voor de instellingen; onLive(soort, tekst) tijdens het praten: 'hoort' als de microfoon loopt, 'tekst' voor wat er tot nu toe verstaan is. */
+  constructor(onStand = () => {}, onLive = () => {}) { this.onStand = onStand; this.onLive = onLive; this.motor = null; this.nr = 0; this.fout = null; this.mic = ''; }
+
+  /* ── microfoon ── */
+  #eisen() { return { audio: { ...(this.mic ? { deviceId: { ideal: this.mic } } : {}), channelCount: 1, echoCancellation: true, noiseSuppression: true } }; }
+  /** Onthoudt wat er misging als sleutel uit taal.js, zodat het spel en de instellingen het allebei kunnen tonen. */
+  #mis(f) {
+    const n = `${f?.name ?? ''} ${f?.message ?? f}`;
+    this.fout = /NotAllowed|not-allowed|Permission/i.test(n) ? ['s_mic'] : /NotFound|audio-capture|DevicesNotFound/i.test(n) ? ['s_geenmic'] : /NotReadable|TrackStart/i.test(n) ? ['s_bezet']
+      : /network|service-not-allowed|language-not-supported/i.test(n) ? ['s_dienst'] : /traag/.test(n) ? ['s_traag'] : ['s_fout', { f: f?.message ?? f }];
+    this.onStand(t(...this.fout)); return this.fout;
+  }
+  /** Vraagt toestemming voor de microfoon. Gebeurt bij het begin van een dienst, want tijdens het praten onderbreekt de vraag de spreektoets. */
+  async bereid() {
+    this.fout = null; if (!this.motor) return false;
+    if (!navigator.mediaDevices?.getUserMedia) return true;
+    try { const s = await navigator.mediaDevices.getUserMedia(this.#eisen()); if (this.motor === 'model' || this.mic) this.#houd(s); else s.getTracks().forEach(q => q.stop()); return true; }
+    catch (f) { this.#mis(f); return false; }
+  }
+  #houd(s) { if (this.stroom && this.stroom !== s) this.stroom.getTracks().forEach(q => q.stop()); this.stroom = s; }
+  async #open() { if (!this.stroom?.active) this.#houd(await navigator.mediaDevices.getUserMedia(this.#eisen())); return this.stroom; }
+  /** Andere microfoon: '' is die van het systeem. */
+  kiesMic(id) { this.mic = id; this.stroom?.getTracks().forEach(q => q.stop()); this.stroom = null; }
+  async microfoons() { return (await navigator.mediaDevices?.enumerateDevices?.() ?? []).filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications').map(d => ({ id: d.deviceId, naam: d.label })); }
+  /** Meet het geluid. opNiveau krijgt steeds een getal van 0 tot 1. Geeft { naam, stop } of null als het niet lukt. */
+  async meet(opNiveau) {
+    this.fout = null; let s;
+    try { if (!navigator.mediaDevices?.getUserMedia) throw new Error('NotFound'); s = await navigator.mediaDevices.getUserMedia(this.#eisen()); } catch (f) { this.#mis(f); return null; }
+    const A = globalThis.AudioContext ?? globalThis.webkitAudioContext, c = new A(), a = c.createAnalyser(); await c.resume(); a.fftSize = 1024; c.createMediaStreamSource(s).connect(a); const d = new Uint8Array(a.fftSize);
+    const k = setInterval(() => { a.getByteTimeDomainData(d); let m = 0; for (const x of d) m = Math.max(m, Math.abs(x - 128) / 128); opNiveau(m); }, 60);
+    return { naam: s.getAudioTracks()[0]?.label ?? '', stop: () => { clearInterval(k); s.getTracks().forEach(q => q.stop()); c.close(); } };
+  }
 
   get browserKan() { return !!(globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition); }
   async modelKan() {
@@ -33,29 +64,33 @@ export class Spraak {
 
   /** Spreektoets ingedrukt. */
   async begin() {
-    if (this.bezig || !this.motor) return false; this.bezig = true;
-    try { if (this.motor === 'browser') this.#browserBegin(); else await this.#modelBegin(); return true; }
-    catch (f) { this.bezig = false; this.onStand(/NotAllowed|Permission/i.test(f.name + f.message) ? t('s_mic') : t('s_fout', { f: f.message })); return false; }
+    if (this.bezig || !this.motor) return false; this.bezig = true; this.fout = null;
+    try { if (this.motor === 'browser') await this.#browserBegin(); else await this.#modelBegin(); return true; }
+    catch (f) { this.bezig = false; this.#mis(f); return false; }
   }
   /** Spreektoets los. Geeft de mogelijke zinnen, de waarschijnlijkste eerst. */
   async eind(weg = false) {
     if (!this.bezig) return []; this.bezig = false;
     if (weg) { try { this.rec?.abort(); if (this.opname?.state === 'recording') this.opname.stop(); } catch { /* al gestopt */ } return []; }
     try { return (this.motor === 'browser' ? await this.#browserEind() : await this.#modelEind()).map(s => s.trim()).filter(Boolean); }
-    catch (f) { this.onStand(f.mic ? t('s_mic') : t('s_fout', { f: f.message ?? f })); return []; }
+    catch (f) { this.#mis(f); return []; }
   }
 
   /* ── browser ── */
-  #browserBegin() {
+  async #browserBegin() {
+    const spoor = this.mic ? (await this.#open()).getAudioTracks()[0] : null; // alleen bij een zelf gekozen microfoon
     const R = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition, r = this.rec = new R();
     Object.assign(r, { lang: 'en-US', continuous: true, interimResults: true, maxAlternatives: 4 });
     this.vast = []; this.los = '';
-    this.klaar = new Promise((goed, fout) => { r.onend = goed; r.onerror = e => e.error === 'no-speech' || e.error === 'aborted' ? goed() : fout(Object.assign(new Error(e.error), { mic: e.error === 'not-allowed' })); });
-    r.onresult = e => { this.los = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const q = e.results[i]; if (q.isFinal) this.vast.push([...q].map(a => a.transcript)); else this.los += q[0].transcript; } };
-    r.start();
+    this.klaar = new Promise((goed, fout) => { r.onend = goed; r.onerror = e => e.error === 'no-speech' || e.error === 'aborted' ? goed() : fout(new Error(e.error)); });
+    this.klaar.catch(() => {}); r.onaudiostart = () => this.onLive('hoort');
+    r.onresult = e => { this.los = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const q = e.results[i]; if (q.isFinal) this.vast.push([...q].map(a => a.transcript)); else this.los += q[0].transcript; } this.onLive('tekst', [...this.vast.map(a => a[0]), this.los].join(' ').trim()); };
+    if (spoor) { try { r.start(spoor); } catch { r.start(); } } else r.start();
   }
   async #browserEind() {
-    this.rec.stop(); await this.klaar;
+    await new Promise(k => setTimeout(k, 250)); // het laatste woord niet afkappen
+    try { this.rec.stop(); } catch { /* al gestopt door een fout */ }
+    await Promise.race([this.klaar, new Promise((_, nee) => setTimeout(() => nee(new Error('traag')), 6000))]);
     if (!this.vast.length) return [this.los];
     // Elke mogelijkheid van het laatste stuk, met de eerdere stukken ervoor
     const voor = this.vast.slice(0, -1).map(a => a[0]).join(' ');
@@ -73,10 +108,11 @@ export class Spraak {
   /** Laadt het model alvast, zodat de eerste zin niet hoeft te wachten. */
   warm() { if (this.motor === 'model') this.#werker().postMessage({ soort: 'laad' }); }
   async #modelBegin() {
-    this.stroom ??= await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
-    this.delen = []; this.opname = new MediaRecorder(this.stroom); this.opname.ondataavailable = e => e.data.size && this.delen.push(e.data); this.opname.start();
+    await this.#open();
+    this.delen = []; this.opname = new MediaRecorder(this.stroom); this.opname.ondataavailable = e => e.data.size && this.delen.push(e.data); this.opname.start(); this.onLive('hoort');
   }
   async #modelEind() {
+    await new Promise(k => setTimeout(k, 250));
     await new Promise(k => { this.opname.onstop = k; this.opname.stop(); });
     const ruw = await new Blob(this.delen, { type: this.opname.mimeType }).arrayBuffer(); if (ruw.byteLength < 1500) return [];
     const A = globalThis.AudioContext ?? globalThis.webkitAudioContext, c = new A({ sampleRate: 16000 }), geluid = await c.decodeAudioData(ruw); c.close();

@@ -62,7 +62,7 @@ legend{padding:0;margin-bottom:8px;font-weight:700}
 /* ── werkplek ── */
 #werk{height:100dvh;overflow:hidden;display:grid;grid-template:44px minmax(0,1fr) auto/minmax(0,1fr)}
 #kop{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--paneel);border-bottom:1px solid var(--rand);font-size:14px;white-space:nowrap;min-width:0;overflow:auto hidden;scrollbar-width:none}
-#kop b{font-weight:700}#kop .schermen label span,#positienaam{display:none}#camera{max-width:128px}
+#kop b{font-weight:700}#positienaam{display:none}
 #kop .plek{display:flex;gap:8px;align-items:baseline}
 #kop .plek span{color:var(--dof)}
 #kop output{font:14px var(--mono)}
@@ -78,7 +78,6 @@ legend{padding:0;margin-bottom:8px;font-weight:700}
 .schermen{display:flex;align-items:center;gap:6px}.schermen span[id]{display:flex;gap:4px}.schermen label{color:var(--dof)}
 #kop select{height:28px;padding:0 6px;border:1px solid var(--rand);border-radius:var(--r);background:var(--vloer);color:var(--tekst)}
 #vlak{position:relative;overflow:hidden;background:#0d1217}
-#uitzicht{position:absolute;inset:0;touch-action:none;cursor:grab}#uitzicht:active{cursor:grabbing}#uitzicht canvas{position:absolute;inset:0;width:100%;height:100%}
 .venster{position:absolute;display:flex;flex-direction:column;border:1px solid #465666;border-radius:4px;background:var(--paneel);box-shadow:0 6px 22px rgba(0,0,0,.4)}
 .venster header{display:flex;align-items:center;gap:2px;height:28px;flex:none;padding:0 4px 0 10px;background:var(--verhoogd);border-radius:3px 3px 0 0;cursor:move;touch-action:none;user-select:none;font-size:13px}
 .venster header b{flex:1}.venster header button{width:26px;height:22px;border:0;border-radius:var(--r);background:none;color:var(--dof);font-size:16px;line-height:1}.venster header button:hover{background:var(--vloer);color:var(--tekst)}
@@ -118,8 +117,8 @@ legend{padding:0;margin-bottom:8px;font-weight:700}
 #strippen .strip .baan{color:#1a1620}#strippen .strip .onder{color:#463f50}
 #strippen .strip.gekozen{outline:2px solid #fff;background:#fff}#strippen .strip.stil{opacity:.55}
 .strip .onder span{white-space:nowrap}#strippen .strip .onder{gap:7px;overflow:hidden}.strip .onder .merk{background:#1f8a4c;color:#fff}.strip .onder .merk.wacht{background:#e07b00;color:#fff}
-#kaart{background:#3cc95a}
-#inzet{position:absolute;left:0;bottom:0;width:36%;height:46%;border:solid #14181a;border-width:2px 2px 0 0;background:#4f4a49}
+#kaart{position:absolute;inset:0;background:#2f9a49}
+#inzet{position:relative;background:#4f4a49}#inzet canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 /* Verkeerslijst: grijs met gele tekst */
 #lijst{display:flex;flex-direction:column;background:#544e4d;color:#ffe14d;font:13px/1.35 var(--mono);overflow:hidden}
 .venster>#lijst[hidden],.venster>#banenpaneel[hidden]{display:none}
@@ -160,7 +159,7 @@ legend{padding:0;margin-bottom:8px;font-weight:700}
 #ptt{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--rand);border-radius:var(--r);background:var(--vloer);font-weight:700;user-select:none}
 #ptt i{width:10px;height:10px;border-radius:50%;background:var(--dof)}
 #ptt.aan{border-color:var(--conflict);background:#3a2226}#ptt.aan i{background:var(--conflict)}
-#ptt.bezig i{background:var(--letop)}
+#ptt.open i,#ptt.bezig i{background:var(--letop)}
 #verstaan{grid-column:2/-1;font:13px var(--mono);color:var(--dof);min-height:18px}
 #verstaan.fout{color:var(--letop)}
 
@@ -171,6 +170,9 @@ legend{padding:0;margin-bottom:8px;font-weight:700}
 dialog{margin:auto;max-width:min(560px,92vw);padding:26px 28px;border:1px solid var(--rand);border-radius:6px;background:var(--paneel);color:var(--tekst)}
 dialog::backdrop{background:rgba(8,13,18,.7)}
 dialog h2{font-size:18px;margin:20px 0 8px}dialog h2:first-child{margin-top:0}
+.mic{display:flex;gap:8px}.mic select{flex:1;min-width:0;height:38px;padding:0 8px;border:1px solid var(--rand);border-radius:var(--r);background:var(--vloer)}
+.mic button{padding:0 14px;border:1px solid var(--rand);border-radius:var(--r);background:var(--vloer);font-weight:700}.mic button:hover{background:var(--verhoogd)}
+#micbalk{height:12px;margin:10px 0 6px;border-radius:2px;background:var(--vloer);overflow:hidden}#micbalk i{display:block;height:100%;width:0;background:var(--vrij)}
 dialog table{width:100%;border-collapse:collapse;font:14px var(--mono);margin:10px 0 18px}
 dialog td{padding:4px 0;border-bottom:1px solid var(--rand)}dialog td:last-child{text-align:right}
 dialog .knoppen{display:flex;gap:8px;justify-content:flex-end}

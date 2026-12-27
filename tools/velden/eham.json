@@ -3,7 +3,6 @@
   "vast": {
     "freq": {"twr": "118.105", "gnd": "121.805", "dep": "121.205", "app": "119.055", "atis": "132.980"},
     "overgang": 3000,
-    "toren": {"lat": 52.3077, "lon": 4.7619, "hoogte": 87},
     "zelfOver": true,
     "alleenStart": ["36L", "18L"], "alleenLanding": ["18R", "36R"],
     "combinaties": [

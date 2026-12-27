@@ -14,13 +14,13 @@ Lukt het ophalen niet, dan probeert de server het na tien minuten opnieuw. Opnie
 
 | Wat | Waar |
 | --- | --- |
-| Baancombinaties, frequenties, plek van de toren | `tools/velden/eham.json`, daarna `tools/bouw-veld.py` |
+| Baancombinaties en frequenties | `tools/velden/eham.json`, daarna `tools/bouw-veld.py` |
 | Wat elk niveau aan en uit zet | `js/niveaus.js` |
 | Teksten van menu en scherm | `js/taal.js` |
 | Zinnen op de radio | `js/tekst.js` |
 | Welke zinnen het spel verstaat | `js/vertaler.js` |
 | Verkeer, regels en score | `js/sim.js` |
-| 3D-uitzicht en camera's | `js/uitzicht.js` |
+| Grondradar en naderingsradar | `js/grondradar.js` |
 | Vensters | `js/vensters.js` |
 
 Tests: `npm test`.
@@ -30,4 +30,4 @@ Tests: `npm test`.
 - Banen: OurAirports (vrij). Weer: aviationweather.gov (NOAA).
 - SID's, maatschappijen en vloten: openScope (MIT).
 - Taxibanen en gates: FlightGear (GPL). Vóór een betaalde versie vervangen door OpenStreetMap.
-- three.js (MIT), Transformers.js (Apache 2.0), ONNX Runtime (MIT), Whisper (MIT), lettertype B612 (OFL).
+- Transformers.js (Apache 2.0), ONNX Runtime (MIT), Whisper (MIT), lettertype B612 (OFL).

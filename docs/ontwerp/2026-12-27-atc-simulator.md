@@ -137,3 +137,4 @@ Elke stap is speelbaar en staat op de site:
 - **Roepnamen:** op het scherm KLM94X; alleen de stem spreekt het voluit uit.
 - **Spreektoets:** Ctrl links of rechts.
 - **Accounts:** in MySQL of MariaDB, met goedkeuring door de beheerder.
+- **Geen 3D-beeld:** het uitzicht uit de toren en de camera's vervallen. De grondradar is het basisscherm; naderingsradar, strippen, radio, lijst, weer en banen liggen er als vensters overheen.
