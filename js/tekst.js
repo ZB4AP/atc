@@ -41,6 +41,8 @@ export const koersTekst = g => { const s = String(g).padStart(3, '0'); return 'h
 export const knopenTekst = n => dubbel(`${n} knots`, `${spel(n)} knots`);
 const stationFreq = (o, wereld) => { const f = wereld.veld.freq[{ departure: 'dep', tower: 'twr', ground: 'gnd', approach: 'app' }[o.naar]] ?? ''; return dubbel(f, freqVoluit(f, wereld.regio)); };
 
+/** ", number two" als er nog iemand voor hem landt. */
+const nummerTekst = (v, wereld) => { const n = wereld.nummer?.(v) ?? 1; return n > 1 ? `, number ${CIJFER[n] ?? n}` : ''; };
 /** Wat de verkeersleider zegt bij een opdracht. */
 export function atcZin(o, v, wereld) {
   const baan = baanTekst(o.baan ?? v.baan), wind = windTekst(wereld.weer.wind);
@@ -48,7 +50,7 @@ export function atcZin(o, v, wereld) {
     case 'oplijnen': return `${baan}, line up and wait`;
     case 'start': return `${wind}, ${baan}, cleared for take-off`;
     case 'landen': return `${wind}, ${baan}, cleared to land`;
-    case 'door': return 'continue approach';
+    case 'door': return `continue approach${nummerTekst(v, wereld)}`;
     case 'koers': return `${o.kant ? `turn ${o.kant} ` : 'fly '}${koersTekst(o.graden)}`;
     case 'hoogte': return `${o.voet > v.hoogte ? 'climb' : 'descend'} ${wereld.regio === 'us' ? 'and maintain' : 'to'} ${voetTekst(o.voet)}`;
     case 'snelheid': return `${o.knopen > v.snelheid / .5144 ? 'increase' : 'reduce'} speed ${knopenTekst(o.knopen)}`;
@@ -74,7 +76,7 @@ export function pilootZin(o, v, wereld) {
     case 'oplijnen': return `Line up and wait ${baan}, ${ik}`;
     case 'start': return `Cleared for take-off ${baan}, ${ik}`;
     case 'landen': return `Cleared to land ${baan}, ${ik}`;
-    case 'door': return `Continue approach, ${ik}`;
+    case 'door': return `Continue approach${nummerTekst(v, wereld)}, ${ik}`;
     case 'koers': return `${o.kant ? o.kant[0].toUpperCase() + o.kant.slice(1) + ' ' : ''}${koersTekst(o.graden)}, ${ik}`;
     case 'hoogte': return `${o.op ? 'Climb' : 'Descend'} ${voetTekst(o.voet)}, ${ik}`;
     case 'snelheid': return `Speed ${knopenTekst(o.knopen)}, ${ik}`;

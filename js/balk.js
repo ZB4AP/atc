@@ -11,7 +11,7 @@ const naamVan = (k, v, sim) => k === 'ils' ? `Cleared ILS ${v.baan}` : k === 'kr
 const zet = (el, html) => { if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } };
 /** De opdrachten die nu kunnen, met de volledige zin als uitleg. Beginners krijgen alleen wat ze nodig hebben. */
 export function keuzes(v, sim) {
-  const adv = sim.regel.tips ? sim.advies(v) : null, kan = sim.kan(v).filter(k => !WAARDE[k] && (sim.positie !== 'app' || !sim.regel.tips || k !== 'ils' || adv?.o === 'ils')).filter(k => !sim.regel.tips || !['door', 'oplijnen'].includes(k));
+  const adv = sim.regel.tips ? sim.advies(v) : null, kan = sim.kan(v).filter(k => !WAARDE[k] && (sim.positie !== 'app' || !sim.regel.tips || k !== 'ils' || adv?.o === 'ils')).filter(k => !sim.regel.tips || k !== 'oplijnen' && (k !== 'door' || adv?.o === 'door'));
   return kan.map(k => ({ k, naam: naamVan(k, v, sim), goed: adv?.o === k, zin: schrijf(atcZin({ soort: k, naar: sim.naar(v), baan: v.wachtOp != null ? sim.veld.banen[v.wachtOp].a : v.baan }, v, sim)) }));
 }
 /* Radar: opdrachten met een waarde. stap, laagste, hoogste, kopje */

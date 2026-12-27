@@ -208,3 +208,15 @@ test('een maatschappij vliegt alleen met de toestellen die ze op dat veld inzet'
   for (let i = 0; i < 800; i++) { const v = sim.nieuw('A'); if (mag.has(v.maat)) { n++; assert.ok(mag.get(v.maat).includes(v.type), v.maat + ' ' + v.type); if (v.type === 'B77L') assert.equal(v.zog, 'H'); } }
   assert.ok(n > 20);
 });
+
+test('tweede toestel op de nadering: continue approach, number two, en daarna de landing', async () => {
+  const { keuzes } = await import('../js/balk.js'), { vertaal } = await import('../js/vertaler.js');
+  const { sim, radio } = maak(undefined, { regel: NIVEAU.beginner }); const b = sim.combinatie.landing[0];
+  sim.aankomst(b, 4 * NM); sim.aankomst(b, 7 * NM); const [een, twee] = sim.vluchten.slice(-2); een.opFreq = twee.opFreq = true;
+  assert.equal(sim.advies(een).o, 'landen'); assert.equal(sim.advies(twee).o, 'door'); assert.equal(sim.advies(twee).tekst, 't_landna');
+  assert.deepEqual(keuzes(twee, sim).map(q => [q.k, q.goed]), [['landen', false], ['door', true], ['doorstart', false]]);
+  assert.ok(!keuzes(een, sim).some(q => q.k === 'door'));
+  const w = vertaal(`${twee.id} continue approach number two`, sim.opFreq, veld.baannamen); assert.equal(w.vlucht, twee); assert.deepEqual(w.opdrachten.map(o => o.soort), ['door']);
+  const r = sim.opdracht(twee, { soort: 'door' }); assert.ok(r.ok); assert.match(schrijf(r.zin), /^Continue approach, number (two|2), /); assert.equal(sim.advies(twee).o, null); assert.equal(twee.vrij.landen, undefined);
+  sim.opdracht(een, { soort: 'landen' }); assert.ok(loop(sim, 400, () => sim.advies(twee)?.o === 'landen')); assert.ok(sim.opdracht(twee, { soort: 'landen' }).ok); assert.ok(loop(sim, 200, () => twee.fase === 'taxiin' || twee.fase === 'afrit')); assert.equal(sim.teller.doorstart + sim.teller.incident, 0); void radio;
+});

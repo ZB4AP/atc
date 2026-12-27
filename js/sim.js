@@ -144,7 +144,7 @@ export class Sim {
       case 'wacht': if (['taxi', 'taxiin'].includes(v.fase)) { v.houd = true; break; } if (v.fase === 'wachtpunt') v.vrij.oplijnen = false; v.vrij.start = false; break;
       case 'stop': v.afgebroken = true; break;
       case 'landen': v.vrij.landen = true; break;
-      case 'door': break;
+      case 'door': v.door = true; break;
       case 'doorstart': this.#doorstart(v, false); break;
       case 'kruisen': v.kruisVrij.add(v.wachtOp); v.wachtOp = null; break;
       case 'over': if (o.naar !== this.naar(v)) return { ok: false, zin: `Say again, ${ik}` };
@@ -178,17 +178,20 @@ export class Sim {
     if (v.fase === 'nadering') {
       if (v.vrij.landen) return op && v.d < NM ? { o: 'doorstart', tekst: 't_doorstart', waarden: w } : { o: null, tekst: 't_klaar', waarden: w };
       const voor = op ?? this.vluchten.find(q => q !== v && q.fase === 'nadering' && q.baan === v.baan && q.d < v.d);
-      return !voor ? { o: 'landen', tekst: 't_landen', waarden: w } : v.d < NM ? { o: 'doorstart', tekst: 't_doorstart', waarden: w } : { o: null, tekst: 't_landwacht', waarden: { ...w, o: voor.id } };
+      if (op?.fase === 'afrit' && op.opBaan === baan) return { o: 'landen', tekst: 't_landweg', waarden: { ...w, o: op.id } }; // hij is van de baan af voor dit toestel er is
+      return !voor ? { o: 'landen', tekst: 't_landen', waarden: w } : v.d < NM ? { o: 'doorstart', tekst: 't_doorstart', waarden: w } : { o: v.door ? null : 'door', tekst: (voor.fase === 'nadering' ? 't_landna' : 't_landwacht') + (v.door ? '2' : ''), waarden: { ...w, o: voor.id } };
     }
     if (v.fase === 'klim') return { o: 'over', tekst: 't_over', waarden: w };
     if (v.vrij.start) return { o: null, tekst: 't_klaar', waarden: w };
     const komt = op ?? this.vluchten.find(q => q.fase === 'nadering' && this.veld.kop(q.baan).baan === baan && q.d < 4 * NM);
     return komt ? { o: null, tekst: 't_startwacht', waarden: { ...w, o: komt.id } } : { o: 'start', tekst: 't_start', waarden: w };
   }
+  /** De hoeveelste is dit toestel om op zijn baan te landen? */
+  nummer(v) { return 1 + this.vluchten.filter(q => q !== v && q.fase === 'nadering' && q.baan === v.baan && q.d < v.d).length; }
   #bezet(baan, behalve) { return this.vluchten.some(q => q !== behalve && q.opBaan === baan); }
 
   #doorstart(v, vanzelf, reden) {
-    v.fase = 'doorstart'; v.vrij = {}; v.opBaan = null;
+    v.fase = 'doorstart'; v.vrij = {}; v.opBaan = null; v.door = false;
     if (vanzelf) { this.zeg(v, `Going around, ${roep(v)}`); this.telt('doorstart', v, reden); }
   }
 
@@ -280,7 +283,9 @@ export class Sim {
         v.d -= v.snelheid * dt; this.#opNadering(v, k);
         if (!v.geroepen && v.d < 9 * NM) { v.geroepen = true; v.opFreq = this.tower; this.zeg(v, `${this.#station()}, ${roep(v)}, ILS ${baanTekst(v.baan)}`); }
         if (!v.kort && v.d < 2 * NM && !v.vrij.landen) { v.kort = true; this.zeg(v, `${roep(v)}, short final ${baanTekst(v.baan)}`); }
-        if (v.d < .5 * NM && !v.beslist) {
+        // Draait de voorste net van de baan af, dan vliegt de piloot door en beslist hij vlak voor de drempel
+        const bijnaVrij = v.vrij.landen && this.vluchten.some(q => q !== v && q.opBaan === k.baan && q.fase === 'afrit');
+        if (v.d < (bijnaVrij ? .15 : .5) * NM && !v.beslist) {
           if (!v.vrij.landen) this.#doorstart(v, true, 'r_geenklaring');
           else if (this.#bezet(k.baan, v)) this.#doorstart(v, true, 'r_bezet');
           else v.beslist = true;
