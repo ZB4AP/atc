@@ -1,0 +1,65 @@
+name: Programma bouwen
+# Handmatig via Actions > Programma bouwen, of bij een tag als programma-v1.0.0. Een PR bouwt alleen ter controle.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['programma-v*']
+  pull_request:
+    paths: ['programma/**', '.github/workflows/programma.yml']
+permissions:
+  contents: read
+concurrency:
+  group: programma-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bouw:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { systeem: windows-latest, naam: Windows, bestand: latest.yml }
+          - { systeem: macos-latest, naam: Mac, bestand: latest-mac.yml }
+    runs-on: ${{ matrix.systeem }}
+    timeout-minutes: 45
+    defaults:
+      run: { working-directory: programma, shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Windows
+        if: matrix.naam == 'Windows'
+        run: npm run bouw -- --win
+      - name: Mac
+        if: matrix.naam == 'Mac'
+        env:
+          CERT: ${{ github.event_name != 'pull_request' && secrets.MAC_CERTIFICAAT || '' }}
+          CERT_WW: ${{ github.event_name != 'pull_request' && secrets.MAC_CERTIFICAAT_WACHTWOORD || '' }}
+          ID: ${{ github.event_name != 'pull_request' && secrets.APPLE_ID || '' }}
+          ID_WW: ${{ github.event_name != 'pull_request' && secrets.APPLE_APP_WACHTWOORD || '' }}
+          TEAM: ${{ github.event_name != 'pull_request' && secrets.APPLE_TEAM_ID || '' }}
+        run: |
+          if [ -n "$CERT" ] && [ -n "$CERT_WW" ] && [ -n "$ID" ] && [ -n "$ID_WW" ] && [ -n "$TEAM" ]; then
+            export CSC_LINK="$CERT" CSC_KEY_PASSWORD="$CERT_WW" APPLE_ID="$ID" APPLE_APP_SPECIFIC_PASSWORD="$ID_WW" APPLE_TEAM_ID="$TEAM"
+            npm run bouw -- --mac -c.forceCodeSigning=true -c.mac.notarize=true
+            xcrun stapler validate "uit/mac-universal/ATC Tower Simulator.app"
+          else
+            echo "::warning::Geen Apple-gegevens: deze .dmg is niet ondertekend en alleen om te testen"
+            # Tijdelijke handtekening zonder certificaat; die mag ook bij een PR, want er zijn hier geen geheime waarden
+            CSC_FOR_PULL_REQUEST=true CSC_IDENTITY_AUTO_DISCOVERY=false npm run bouw -- --mac -c.mac.identity=- -c.mac.hardenedRuntime=false -c.mac.notarize=false
+          fi
+          codesign --verify --deep --strict "uit/mac-universal/ATC Tower Simulator.app"
+      - uses: actions/upload-artifact@v4
+        with: { name: 'ATC-Tower-Simulator-${{ matrix.naam }}', path: "programma/uit/ATC-Tower-Simulator-${{ matrix.naam }}.*\nprogramma/uit/${{ matrix.bestand }}\n!programma/uit/*.blockmap", if-no-files-found: error, retention-days: 14 }
+  uitgave:
+    if: startsWith(github.ref, 'refs/tags/programma-v')
+    needs: bouw
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: bestanden, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" bestanden/* --repo "$GITHUB_REPOSITORY" --title "ATC Tower Simulator ${GITHUB_REF_NAME#programma-v}" --notes "Programma voor Windows en Mac."
+        env: { GH_TOKEN: '${{ github.token }}' }

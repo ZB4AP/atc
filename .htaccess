@@ -6,7 +6,7 @@ Options -Indexes
 RedirectMatch 404 ^/docs(/|$)
 AddType application/wasm .wasm
 AddType text/javascript .mjs
-RedirectMatch 404 ^/(test|tools)(/|$)
+RedirectMatch 404 ^/(test|tools|programma)(/|$)
 RedirectMatch 404 ^/package\.json$
 RedirectMatch 404 ^/inc(/|$)
 RedirectMatch 404 ^/config\..*\.php$

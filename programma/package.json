@@ -1,0 +1,24 @@
+{
+  "name": "atc-tower-simulator",
+  "productName": "ATC Tower Simulator",
+  "version": "1.0.0",
+  "description": "Air traffic control simulator",
+  "author": "ATC Tower Simulator",
+  "homepage": "https://atc.skln.nl",
+  "private": true,
+  "main": "hoofd.js",
+  "scripts": { "start": "electron .", "bouw": "electron-builder --publish never" },
+  "dependencies": { "electron-updater": "6.8.11" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "nl.skln.atc",
+    "directories": { "output": "uit", "buildResources": "build" },
+    "publish": { "provider": "generic", "url": "https://atc.skln.nl/data/programma/" },
+    "files": ["hoofd.js", "geen-verbinding.html"],
+    "electronLanguages": ["nl", "en", "en-US"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icoon.png" },
+    "nsis": { "oneClick": true, "artifactName": "ATC-Tower-Simulator-Windows.${ext}", "shortcutName": "ATC Tower Simulator", "differentialPackage": false },
+    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }, { "target": "zip", "arch": ["universal"] }], "artifactName": "ATC-Tower-Simulator-Mac.${ext}", "icon": "build/icoon.png", "category": "public.app-category.simulation-games", "hardenedRuntime": true, "entitlements": "build/rechten.plist", "entitlementsInherit": "build/rechten.plist", "extendInfo": { "NSMicrophoneUsageDescription": "You talk to the pilots with your microphone." } },
+    "dmg": { "artifactName": "ATC-Tower-Simulator-Mac.${ext}" }
+  }
+}

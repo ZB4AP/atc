@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>ATC Tower Simulator</title>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; background: #0a1a2b; color: #e8eaed; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; text-align: center; }
+h1 { font-size: 24px; margin: 0 0 8px; } p { margin: 0 0 20px; max-width: 40ch; }
+button { font: inherit; padding: 8px 20px; border: 0; border-radius: 4px; background: #7ef0c2; color: #0a1a2b; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>No connection</h1>
+<p>Check your internet connection and try again.</p>
+<button autofocus>Try again</button>
+<script>
+const weer = () => location.href = new URLSearchParams(location.search).get('adres');
+document.querySelector('button').onclick = weer; addEventListener('online', weer);
+</script>
+</body>
+</html>

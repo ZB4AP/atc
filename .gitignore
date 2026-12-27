@@ -6,3 +6,5 @@ data/weer/
 model/
 config.lokaal.php
 data/stemmen/
+programma/node_modules/
+programma/uit/
